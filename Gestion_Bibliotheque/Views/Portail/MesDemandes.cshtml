@@ -1,0 +1,184 @@
+@using Gestion_Bibliotheque.Models
+@using Gestion_Bibliotheque.Helpers
+@model List<Emprunt>
+@{
+    ViewData["Title"] = "Mes emprunts";
+    Layout = "_LayoutLecteur";
+    var actifs    = Model.Where(e => e.Statut == "Approuve" && e.DateRetour == null).ToList();
+    var attente   = Model.Where(e => e.Statut == "EnAttente").ToList();
+    var historique = Model.Where(e => e.DateRetour != null || e.Statut == "Refuse").ToList();
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-action="Index">Mon espace</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Mes emprunts</span>
+        </div>
+        <h1>Mes emprunts</h1>
+        <div class="deck">@Model.Count opération(s) au total.</div>
+    </div>
+    <a asp-action="Catalogue" class="btn btn-primary">Demander un livre</a>
+</div>
+
+<div class="page-body">
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Aucun emprunt pour l'instant</div>
+            <div class="empty-sub"><a asp-action="Catalogue" class="btn btn-primary" style="margin-top:18px">Parcourir le catalogue</a></div>
+        </div>
+    }
+
+    @* ── En cours ─────────────────────────────────────────────────── *@
+    @if (actifs.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:14px">En cours</h2>
+        <div class="panel" style="margin-bottom:32px">
+            <table class="table">
+                <thead>
+                    <tr><th>Livre</th><th>Depuis</th><th>À rendre avant</th><th>État</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in actifs)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:16px;font-weight:500">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:13px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td class="mono" style="font-size:13px;@(e.EstEnRetard ? "color:var(--danger)" : "")">
+                                @e.DateEcheance?.ToString("dd/MM/yyyy")
+                            </td>
+                            <td>
+                                @if (e.EstEnRetard)
+                                {
+                                    <span class="tag warn">En retard</span>
+                                    <div class="amende-info">@e.JoursRetard j. de retard · @((e.JoursRetard * BiblioConfig.TauxAmendeParJour).ToString("0.00")) € d'amende</div>
+                                }
+                                else
+                                {
+                                    <span class="tag">En cours</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @* ── En attente de validation ──────────────────────────────────── *@
+    @if (attente.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:14px">En attente de validation</h2>
+        <div class="panel" style="margin-bottom:32px">
+            <table class="table">
+                <thead>
+                    <tr><th>Livre demandé</th><th>Date de demande</th><th>Retour prévu</th><th class="col-actions">Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in attente)
+                    {
+                        <form id="form-annuler-@e.Id" asp-action="AnnulerDemande" asp-route-id="@e.Id" method="post" style="display:none">
+                            @Html.AntiForgeryToken()
+                        </form>
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:16px;font-weight:500">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:13px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td class="mono" style="font-size:13px">@e.DateEcheance?.ToString("dd/MM/yyyy")</td>
+                            <td class="col-actions">
+                                <button type="button" class="btn btn-sm"
+                                    data-id="@e.Id"
+                                    data-titre="@e.Livre?.Titre"
+                                    onclick="ouvrirConfirmAnnuler(this)">✕ Annuler</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @* ── Historique ────────────────────────────────────────────────── *@
+    @if (historique.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:14px">Historique</h2>
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr><th>Livre</th><th>Emprunté le</th><th>Rendu le / Statut</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in historique)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:15px">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:12px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (e.Statut == "Refuse")
+                                {
+                                    <span class="tag" style="background:#fee2e2;color:#b91c1c">Refusé</span>
+                                }
+                                else if (e.DateRetour.HasValue)
+                                {
+                                    <span class="mono" style="font-size:13px">@e.DateRetour.Value.ToString("dd/MM/yyyy")</span>
+                                    @if (e.JoursRetard > 0)
+                                    {
+                                        <div class="amende-info">Amende : @((e.JoursRetard * BiblioConfig.TauxAmendeParJour).ToString("0.00")) €</div>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Modal — confirmation d'annulation -->
+<div id="modal-annuler" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-sm">
+        <button class="modal-close-btn" onclick="fermerModalAnnuler()" aria-label="Fermer">✕</button>
+        <div class="modal-title">Annuler la demande ?</div>
+        <div class="modal-sub">La demande pour <strong id="modal-annuler-titre" style="font-style:normal;color:var(--ink)"></strong> sera supprimée. Cette action est irréversible.</div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-primary" onclick="confirmerAnnuler()" style="background:var(--danger);border-color:var(--danger)">Oui, annuler</button>
+            <button type="button" class="btn btn-ghost" onclick="fermerModalAnnuler()">Non, garder</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var _formAnnulerId = null;
+
+function ouvrirConfirmAnnuler(btn) {
+    _formAnnulerId = 'form-annuler-' + btn.dataset.id;
+    document.getElementById('modal-annuler-titre').textContent = '« ' + btn.dataset.titre + ' »';
+    document.getElementById('modal-annuler').style.display = 'flex';
+}
+function confirmerAnnuler() {
+    if (_formAnnulerId) document.getElementById(_formAnnulerId).submit();
+}
+function fermerModalAnnuler() {
+    document.getElementById('modal-annuler').style.display = 'none';
+    _formAnnulerId = null;
+}
+document.getElementById('modal-annuler').addEventListener('click', function(e) {
+    if (e.target === this) fermerModalAnnuler();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') fermerModalAnnuler();
+});
+</script>

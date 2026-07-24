@@ -1,0 +1,55 @@
+@using Gestion_Bibliotheque.Helpers
+@model dynamic
+
+@{
+    int pageIndex  = (int)Model.PageIndex;
+    int totalPages = (int)Model.TotalPages;
+    int totalCount = (int)Model.TotalCount;
+    int pageSize   = (int)Model.PageSize;
+    string action  = (string)ViewBag.PaginationAction;
+    var routeExtra = ViewBag.PaginationRouteExtra as Dictionary<string, string?> ?? new();
+
+    int from = (pageIndex - 1) * pageSize + 1;
+    int to   = Math.Min(pageIndex * pageSize, totalCount);
+}
+
+@if (totalPages > 1)
+{
+    <div class="d-flex align-items-center justify-content-between" style="padding:18px 28px;border-top:1px solid var(--rule);background:var(--paper)">
+        <div class="num-label">
+            Folio @from–@to · @totalCount résultats
+        </div>
+        <nav>
+            <ul class="pagination mb-0">
+
+                <li class="page-item @(!Model.HasPreviousPage ? "disabled" : "")">
+                    @{ var prevRoute = new Dictionary<string, string?>(routeExtra) { ["page"] = (pageIndex - 1).ToString() }; }
+                    <a class="page-link" asp-action="@action" asp-all-route-data="@prevRoute">‹ Précédent</a>
+                </li>
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    if (i == 1 || i == totalPages || (i >= pageIndex - 1 && i <= pageIndex + 1))
+                    {
+                        var pageRoute = new Dictionary<string, string?>(routeExtra) { ["page"] = i.ToString() };
+                        <li class="page-item @(i == pageIndex ? "active" : "")">
+                            <a class="page-link" asp-action="@action" asp-all-route-data="@pageRoute">@i.ToString("00")</a>
+                        </li>
+                    }
+                    else if (i == pageIndex - 2 || i == pageIndex + 2)
+                    {
+                        <li class="page-item disabled">
+                            <span class="page-link">…</span>
+                        </li>
+                    }
+                }
+
+                <li class="page-item @(!Model.HasNextPage ? "disabled" : "")">
+                    @{ var nextRoute = new Dictionary<string, string?>(routeExtra) { ["page"] = (pageIndex + 1).ToString() }; }
+                    <a class="page-link" asp-action="@action" asp-all-route-data="@nextRoute">Suivant ›</a>
+                </li>
+
+            </ul>
+        </nav>
+    </div>
+}

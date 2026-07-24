@@ -1,0 +1,115 @@
+@model Gestion_Bibliotheque.Models.Livre
+@{
+    ViewData["Title"] = "Modifier le livre";
+}
+
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-pencil-square me-2 text-primary"></i>Modifier le livre</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Liste">Livres</a></li>
+                <li class="breadcrumb-item active">Modifier</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-pencil text-primary"></i> Modifier "@Model.Titre"</h5>
+            </div>
+            <div class="p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Titre" class="form-label"></label>
+                        <input asp-for="Titre" class="form-control" />
+                        <span asp-validation-for="Titre" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ISBN" class="form-label"></label>
+                        <input asp-for="ISBN" class="form-control" />
+                        <span asp-validation-for="ISBN" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="AnneePublication" class="form-label"></label>
+                        <input asp-for="AnneePublication" type="number" class="form-control" />
+                        <span asp-validation-for="AnneePublication" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="AuteurId" class="form-label"></label>
+                        <select asp-for="AuteurId" asp-items="ViewBag.AuteurId" class="form-select">
+                            <option value="">— Sélectionner un auteur —</option>
+                        </select>
+                        <span asp-validation-for="AuteurId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Description" class="form-label">
+                            Description <small class="text-muted">(optionnel)</small>
+                        </label>
+                        <textarea asp-for="Description" class="form-control" rows="4"
+                                  placeholder="Résumé ou présentation du livre..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-600">
+                            Genres <small class="text-muted fw-400">(plusieurs possibles)</small>
+                        </label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @{
+                                var tg2 = ViewBag.TousGenres as List<Gestion_Bibliotheque.Models.Genre> ?? new();
+                                var sel = (ViewBag.GenresSelectionnes as int[] ?? Array.Empty<int>()).ToHashSet();
+                            }
+                            @foreach (var g in tg2)
+                            {
+                                var isChecked = sel.Contains(g.Id);
+                                <label class="genre-check-label" style="cursor:pointer">
+                                    <input type="checkbox" name="genreIds" value="@g.Id" class="genre-check" style="display:none" @(isChecked ? "checked" : "") />
+                                    <span class="badge genre-badge" data-couleur="@g.Couleur"
+                                          style="font-size:.8rem;padding:.45em .9em;background:@(isChecked ? g.Couleur : g.Couleur+"18");color:@(isChecked ? "#fff" : g.Couleur);border:2px solid @(isChecked ? g.Couleur : g.Couleur+"40");cursor:pointer;user-select:none;transition:all .15s">
+                                        <i class="bi @g.Icone me-1"></i>@g.Nom
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Sauvegarder
+                        </button>
+                        <a asp-action="Liste" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.genre-check-label').forEach(label => {
+            label.addEventListener('click', () => {
+                const cb    = label.querySelector('.genre-check');
+                const badge = label.querySelector('.genre-badge');
+                const c     = badge.dataset.couleur;
+                cb.checked = !cb.checked;
+                badge.style.background  = cb.checked ? c      : c + '18';
+                badge.style.color       = cb.checked ? '#fff' : c;
+                badge.style.borderColor = cb.checked ? c      : c + '40';
+            });
+        });
+    </script>
+}

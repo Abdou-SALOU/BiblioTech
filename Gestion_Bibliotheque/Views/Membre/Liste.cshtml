@@ -1,0 +1,118 @@
+@using Gestion_Bibliotheque.Helpers
+@model PaginatedList<Gestion_Bibliotheque.Models.Membre>
+@{
+    ViewData["Title"] = "Lecteurs";
+    var recherche = ViewBag.Recherche as string ?? "";
+    var sortBy    = ViewBag.SortBy  as string ?? "nom";
+    var sortDir   = ViewBag.SortDir as string ?? "asc";
+#pragma warning disable CS8321
+    string SortIcon(string col) => sortBy == col ? (sortDir == "asc" ? " ↑" : " ↓") : "";
+    string NextDir(string col)  => sortBy == col && sortDir == "asc" ? "desc" : "asc";
+#pragma warning restore CS8321
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Lecteurs</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Section D · Le cercle</div>
+        <h1>Lecteurs</h1>
+        <div class="deck">@Model.TotalCount membres inscrits — le cercle des abonnés.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <div class="search-wrap">
+            <form asp-action="Liste" method="get" style="display:inline">
+                <input type="text" name="recherche" value="@recherche" class="search-input" placeholder="Nom, email…" />
+            </form>
+        </div>
+        <a asp-action="ExportCsv" asp-route-recherche="@recherche" class="btn btn-ghost">Exporter</a>
+        <a asp-action="Create" class="btn btn-primary">Nouveau lecteur</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    @if (!string.IsNullOrEmpty(recherche))
+    {
+        <div class="flex align-c gap-2" style="margin-bottom:24px">
+            <span class="num-label">Recherche :</span>
+            <span class="italic">« @recherche »</span>
+            <a asp-action="Liste" class="filter-pill">✕ Réinitialiser</a>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">@(string.IsNullOrEmpty(recherche) ? "Aucun lecteur inscrit" : $"Aucun résultat pour « {recherche} »")</div>
+            @if (string.IsNullOrEmpty(recherche))
+            {
+                <div class="empty-sub"><a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Inscrire le premier lecteur</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:60px">N°</th>
+                        <th><a asp-action="Liste" asp-route-recherche="@recherche" asp-route-sortBy="nom" asp-route-sortDir="@NextDir("nom")" style="color:inherit;text-decoration:none">Lecteur@SortIcon("nom")</a></th>
+                        <th><a asp-action="Liste" asp-route-recherche="@recherche" asp-route-sortBy="email" asp-route-sortDir="@NextDir("email")" style="color:inherit;text-decoration:none">Email@SortIcon("email")</a></th>
+                        <th>Téléphone</th>
+                        <th>Emprunts</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var membre in Model)
+                    {
+                        var enCours = membre.Emprunts.Count(e => e.DateRetour == null);
+                        <tr>
+                            <td class="col-num">@membre.Id</td>
+                            <td>
+                                <div class="flex align-c gap-2">
+                                    <div class="avatar">@membre.Prenom.Substring(0,1)@membre.Nom.Substring(0,1)</div>
+                                    <div>
+                                        <a asp-controller="Emprunt" asp-action="EmpruntsParMembre" asp-route-id="@membre.Id"
+                                           style="font-family:var(--font-display);font-size:18px;font-weight:500;color:var(--ink)">
+                                            @membre.Prenom @membre.Nom
+                                        </a>
+                                        @if (enCours > 0)
+                                        {
+                                            <div class="num-label" style="color:var(--gold)">@enCours en cours</div>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td><a href="mailto:@membre.Email" class="italic text-soft">@membre.Email</a></td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@membre.Telephone</td>
+                            <td>
+                                <a asp-controller="Emprunt" asp-action="EmpruntsParMembre" asp-route-id="@membre.Id" class="tag">
+                                    @membre.Emprunts.Count total
+                                </a>
+                                @if (enCours > 0)
+                                {
+                                    <span class="tag warn" style="margin-left:6px">@enCours en cours</span>
+                                }
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <a asp-controller="Emprunt" asp-action="EmpruntsParMembre" asp-route-id="@membre.Id" class="btn btn-sm" title="Emprunts">⇄</a>
+                                    <a asp-action="Edit"   asp-route-id="@membre.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                    <a asp-action="Delete" asp-route-id="@membre.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="Model" />
+        </div>
+    }
+</div>

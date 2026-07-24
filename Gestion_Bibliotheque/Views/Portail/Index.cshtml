@@ -1,0 +1,259 @@
+@using Gestion_Bibliotheque.Models
+@{
+    ViewData["Title"] = "Mon espace";
+    Layout = "_LayoutLecteur";
+    var empruntsActifs    = ViewBag.EmpruntsActifs    as List<Emprunt> ?? new();
+    var demandesEnAttente = ViewBag.DemandesEnAttente as List<Emprunt> ?? new();
+    var historique        = ViewBag.Historique        as List<Emprunt> ?? new();
+    var prenom            = ViewBag.PrenomLecteur as string ?? "Lecteur";
+    var decouverte        = ViewBag.LivreDecouverte as Livre;
+    var generiques        = new[] { "Roman", "Classique" };
+    string CouleurCouverture(Livre l)
+    {
+        var g = l.Genres.OrderBy(g => generiques.Contains(g.Nom) ? 1 : 0).FirstOrDefault();
+        return g?.Couleur ?? "#6b7280";
+    }
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="eyebrow" style="margin-bottom:10px">Espace lecteur</div>
+        <h1>Bonjour, <em style="font-style:italic;color:var(--accent);font-weight:300">@prenom</em>.</h1>
+        <div class="deck">Bienvenue dans votre espace personnel BiblioTech.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <a asp-action="Catalogue" class="btn btn-primary">Parcourir le catalogue</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    <!-- Statistiques rapides -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:36px">
+        <div class="panel" style="padding:24px;text-align:center">
+            <div style="font-family:var(--font-display);font-size:42px;font-weight:300;color:var(--accent)">@empruntsActifs.Count</div>
+            <div class="num-label" style="margin-top:6px">Emprunts en cours</div>
+        </div>
+        <div class="panel" style="padding:24px;text-align:center">
+            <div style="font-family:var(--font-display);font-size:42px;font-weight:300;color:var(--gold)">@demandesEnAttente.Count</div>
+            <div class="num-label" style="margin-top:6px">Demandes en attente</div>
+        </div>
+        <div class="panel" style="padding:24px;text-align:center">
+            <div style="font-family:var(--font-display);font-size:42px;font-weight:300;color:var(--ink-3)">@ViewBag.NbLivresDisponibles</div>
+            <div class="num-label" style="margin-top:6px">Livres disponibles sur @ViewBag.NbTotalLivres</div>
+        </div>
+    </div>
+
+    @* ── Découverte du jour ──────────────────────────────────────── *@
+    @if (decouverte != null)
+    {
+        var couleur = CouleurCouverture(decouverte);
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:16px">Découverte du jour</h2>
+        <div class="panel" style="display:grid;grid-template-columns:220px 1fr;gap:0;overflow:hidden;margin-bottom:36px;padding:0;min-height:300px">
+            <div style="background:@couleur;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative">
+                <div style="position:absolute;top:14px;left:14px;right:14px;border-top:1px solid rgba(255,255,255,.35)"></div>
+                <div style="position:absolute;bottom:14px;left:14px;right:14px;border-bottom:1px solid rgba(255,255,255,.35)"></div>
+                <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:14px">@decouverte.Genres.FirstOrDefault()?.Nom</div>
+                <div style="color:rgba(255,255,255,.95);font-family:var(--font-display);font-size:20px;font-weight:500;text-align:center;line-height:1.3;font-style:italic">@decouverte.Titre</div>
+                <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:rgba(255,255,255,.7);margin-top:14px">@decouverte.AnneePublication</div>
+            </div>
+            <div style="padding:28px 32px;display:flex;flex-direction:column;justify-content:center">
+                <div class="eyebrow" style="color:var(--accent);margin-bottom:10px">Suggestion du jour pour vous</div>
+                <div style="font-family:var(--font-display);font-size:26px;font-weight:500;line-height:1.2;margin-bottom:6px">@decouverte.Titre</div>
+                <div class="italic text-soft" style="font-size:15px;margin-bottom:14px">par @decouverte.Auteur?.Prenom @decouverte.Auteur?.Nom</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+                    @foreach (var g in decouverte.Genres.Take(3))
+                    {
+                        <span class="tag">@g.Nom</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(decouverte.Description))
+                {
+                    <p style="font-size:14px;line-height:1.6;color:var(--ink-2);margin-bottom:18px;max-width:620px;font-style:italic">
+                        «&nbsp;@(decouverte.Description.Length > 240 ? decouverte.Description.Substring(0, 240) + "…" : decouverte.Description)&nbsp;»
+                    </p>
+                }
+                <div class="flex gap-2 wrap">
+                    <button type="button" class="btn btn-primary"
+                        data-livre-id="@decouverte.Id"
+                        data-livre-titre="@decouverte.Titre"
+                        onclick="ouvrirModalDemande(this)">
+                        Demander ce livre →
+                    </button>
+                    <a asp-action="Suggestions" class="btn btn-ghost">Voir d'autres suggestions</a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Emprunts actifs -->
+    @if (empruntsActifs.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:16px">Emprunts en cours</h2>
+        <div class="panel" style="margin-bottom:32px">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Depuis</th>
+                        <th>À rendre avant</th>
+                        <th>État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in empruntsActifs)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:16px;font-weight:500">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:13px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd MMM yyyy")</td>
+                            <td class="mono" style="font-size:13px">
+                                @if (e.DateEcheance.HasValue)
+                                {
+                                    @e.DateEcheance.Value.ToString("dd MMM yyyy")
+                                }
+                            </td>
+                            <td>
+                                @if (e.EstEnRetard)
+                                {
+                                    <span class="tag warn">En retard</span>
+                                }
+                                else
+                                {
+                                    <span class="tag">En cours</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- Demandes en attente -->
+    @if (demandesEnAttente.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:16px">Demandes en attente de validation</h2>
+        <div class="panel" style="margin-bottom:32px">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Livre demandé</th>
+                        <th>Date de demande</th>
+                        <th class="col-actions">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in demandesEnAttente)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:16px;font-weight:500">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:13px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd MMM yyyy")</td>
+                            <td class="col-actions">
+                                <form asp-action="AnnulerDemande" asp-route-id="@e.Id" method="post" style="display:inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm" onclick="return confirm('Annuler cette demande ?')">Annuler</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- Historique -->
+    @if (historique.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin-bottom:16px">Derniers retours</h2>
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr><th>Livre</th><th>Emprunté le</th><th>Rendu le</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in historique)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-family:var(--font-display);font-size:15px">@e.Livre?.Titre</div>
+                                <div class="italic text-soft" style="font-size:12px">@e.Livre?.Auteur?.Prenom @e.Livre?.Auteur?.Nom</div>
+                            </td>
+                            <td class="mono" style="font-size:13px">@e.DateEmprunt.ToString("dd MMM yyyy")</td>
+                            <td class="mono" style="font-size:13px">@e.DateRetour?.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (!empruntsActifs.Any() && !demandesEnAttente.Any() && !historique.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Votre espace est vide pour l'instant</div>
+            <div class="empty-sub"><a asp-action="Catalogue" class="btn btn-primary" style="margin-top:18px">Parcourir le catalogue</a></div>
+        </div>
+    }
+
+</div>
+
+@if (decouverte != null)
+{
+    <!-- Modal — demande de livre avec date de retour -->
+    <div id="modal-demande" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+            <button class="modal-close-btn" onclick="fermerModalDemande()" aria-label="Fermer">✕</button>
+            <div class="modal-title">Demander ce livre</div>
+            <div class="modal-sub" id="md-sous-titre"></div>
+
+            <form asp-action="DemanderPret" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="livreId" id="md-livreId" />
+
+                <div>
+                    <label class="modal-field-label" for="md-date">Date de retour prévue</label>
+                    <input type="date" name="dateRetourSouhaitee" id="md-date" class="input" style="width:100%" />
+                    <p class="modal-hint">⚠ Au-delà de cette date, une amende de 0,50 € par jour de retard sera appliquée.</p>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">Confirmer la demande</button>
+                    <button type="button" class="btn btn-ghost" onclick="fermerModalDemande()">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function ouvrirModalDemande(btn) {
+        document.getElementById('md-livreId').value = btn.dataset.livreId;
+        document.getElementById('md-sous-titre').textContent = btn.dataset.livreTitre;
+        var today = new Date();
+        var fmt = function(d) { return d.toISOString().split('T')[0]; };
+        var min = new Date(today); min.setDate(today.getDate() + 1);
+        var def = new Date(today); def.setDate(today.getDate() + 14);
+        var max = new Date(today); max.setDate(today.getDate() + 30);
+        var inp = document.getElementById('md-date');
+        inp.min   = fmt(min);
+        inp.max   = fmt(max);
+        inp.value = fmt(def);
+        document.getElementById('modal-demande').style.display = 'flex';
+    }
+    function fermerModalDemande() {
+        document.getElementById('modal-demande').style.display = 'none';
+    }
+    document.getElementById('modal-demande').addEventListener('click', function(e) {
+        if (e.target === this) fermerModalDemande();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') fermerModalDemande();
+    });
+    </script>
+}

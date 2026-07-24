@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr" data-palette="bordeaux">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — BiblioTech</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+<div class="app">
+
+    <!-- ─── Sidebar ─────────────────────────────────────────────── -->
+    <aside class="sidebar">
+        <div class="brand">
+            <a asp-controller="Home" asp-action="Index" class="d-block">
+                <div class="brand-title">BiblioTech</div>
+                <span class="brand-sub">Maison du livre · est. 2026</span>
+                <div class="brand-ornament">❦ — une collection vivante —</div>
+            </a>
+        </div>
+
+        <nav class="nav-section">
+            <span class="num-label">Principal</span>
+            <a asp-controller="Home" asp-action="Index"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+                <span>Tableau</span>
+                <span class="nav-num">I</span>
+            </a>
+        </nav>
+
+        <nav class="nav-section">
+            <span class="num-label">Le fonds</span>
+            <a asp-controller="Livre" asp-action="Liste"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Livre" ? "active" : "")">
+                <span>Catalogue</span>
+                <span class="nav-num">II</span>
+            </a>
+            <a asp-controller="Auteur" asp-action="Liste"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Auteur" ? "active" : "")">
+                <span>Auteurs</span>
+                <span class="nav-num">III</span>
+            </a>
+            <a asp-controller="Genre" asp-action="Liste"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Genre" ? "active" : "")">
+                <span>Genres</span>
+                <span class="nav-num">IV</span>
+            </a>
+        </nav>
+
+        <nav class="nav-section">
+            <span class="num-label">Cercle de lecteurs</span>
+            <a asp-controller="Membre" asp-action="Liste"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Membre" ? "active" : "")">
+                <span>Lecteurs</span>
+                <span class="nav-num">V</span>
+            </a>
+            <a asp-controller="Emprunt" asp-action="Index"
+               class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Emprunt" ? "active" : "")">
+                <span>Circulation</span>
+                <span class="nav-num">VI</span>
+            </a>
+            @{
+                var nbAttente = ViewBag.NbDemandesEnAttente as int?;
+                if (nbAttente > 0)
+                {
+                    <a asp-controller="Emprunt" asp-action="Index" asp-route-statut="en_attente"
+                       class="nav-item" style="color:var(--gold);padding-left:28px">
+                        <span>⏳ @nbAttente demande(s)</span>
+                    </a>
+                }
+            }
+        </nav>
+
+        <div class="sidebar-footer">
+            ISGA · Plateforme .NET<br/>
+            2025 — 2026<br/>
+            <span style="color:var(--accent)">❦</span> @User.Identity?.Name
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin-top:10px">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" style="background:none;border:none;padding:0;font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-3);cursor:pointer;text-decoration:underline">
+                        Déconnexion
+                    </button>
+                </form>
+            }
+        </div>
+    </aside>
+
+    <!-- ─── Main ────────────────────────────────────────────────── -->
+    <main class="main">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="flash flash-success">
+                <span class="num-label">Notice</span>
+                <span class="flash-text">@TempData["Success"]</span>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="flash flash-danger">
+                <span class="num-label">Erratum</span>
+                <span class="flash-text">@TempData["Error"]</span>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

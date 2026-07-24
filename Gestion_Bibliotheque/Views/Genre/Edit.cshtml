@@ -1,0 +1,94 @@
+@model Gestion_Bibliotheque.Models.Genre
+@{
+    ViewData["Title"] = "Modifier le genre";
+    var icones = new[] {
+        "bi-book","bi-journal-richtext","bi-bookmark","bi-tags","bi-lightbulb","bi-rocket",
+        "bi-magic","bi-search","bi-feather","bi-mask","bi-stars","bi-person-badge",
+        "bi-clock-history","bi-shield-shaded","bi-globe-africa","bi-hourglass-split"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-pencil-square me-2 text-primary"></i>Modifier le genre</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Liste">Genres</a></li>
+                <li class="breadcrumb-item active">Modifier</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi @Model.Icone" style="color:@Model.Couleur"></i> @Model.Nom</h5>
+            </div>
+            <div class="p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-3">
+                        <label asp-for="Nom" class="form-label"></label>
+                        <input asp-for="Nom" class="form-control" id="inputNom" />
+                        <span asp-validation-for="Nom" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description <small class="text-muted">(optionnel)</small></label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Couleur" class="form-label">Couleur du badge</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input asp-for="Couleur" type="color" class="form-control form-control-color" id="inputCouleur" style="width:50px;height:38px;padding:2px" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Icône</label>
+                        <input type="hidden" asp-for="Icone" id="inputIcone" />
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var ic in icones)
+                            {
+                                <button type="button" class="btn btn-sm icone-btn"
+                                        data-icone="@ic"
+                                        style="width:38px;height:38px;border:2px solid @(ic == Model.Icone ? Model.Couleur : "#e2e8f0");border-radius:9px;background:@(ic == Model.Icone ? Model.Couleur + "18" : "#f8fafc")"
+                                        title="@ic">
+                                    <i class="bi @ic"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Sauvegarder
+                        </button>
+                        <a asp-action="Liste" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const inputCouleur = document.getElementById('inputCouleur');
+    const inputIcone  = document.getElementById('inputIcone');
+
+    document.querySelectorAll('.icone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.icone-btn').forEach(b => { b.style.borderColor = '#e2e8f0'; b.style.background = '#f8fafc'; });
+            btn.style.borderColor = inputCouleur.value;
+            btn.style.background  = inputCouleur.value + '18';
+            inputIcone.value = btn.dataset.icone;
+        });
+    });
+</script>
+}

@@ -1,0 +1,115 @@
+@model Gestion_Bibliotheque.Models.Emprunt
+@{
+    ViewData["Title"] = "Nouvel emprunt";
+    var aucunLivre = ViewBag.AucunLivreDisponible == true;
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-action="Index">Circulation</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Nouveau</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Inscription au registre</div>
+        <h1>Nouvel emprunt</h1>
+    </div>
+</div>
+
+<div class="page-body">
+<div style="max-width:640px;margin:0 auto">
+
+    @if (aucunLivre)
+    {
+        <div class="panel" style="border-left:3px solid var(--gold);padding:16px 22px;margin-bottom:24px">
+            <div class="flex align-c gap-3 wrap">
+                <span class="num-label" style="color:var(--gold)">Avis</span>
+                <span class="italic" style="color:var(--ink)">
+                    <strong style="font-style:normal">Tous les livres sont actuellement empruntés.</strong>
+                </span>
+                <a asp-controller="Emprunt" asp-action="Index" asp-route-statut="en_cours"
+                   class="btn btn-sm" style="border-color:var(--gold);color:var(--gold);margin-left:auto">
+                    Voir les emprunts en cours →
+                </a>
+            </div>
+        </div>
+    }
+
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Enregistrer un emprunt</h3>
+        </div>
+        <div class="panel-pad">
+            <form asp-action="Create" method="post" id="formEmprunt">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="field">
+                    <label asp-for="MembreId" class="field-label"></label>
+                    <select asp-for="MembreId" asp-items="ViewBag.MembreId" class="select">
+                        <option value="">— Sélectionner un lecteur —</option>
+                    </select>
+                    <span asp-validation-for="MembreId" class="text-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="LivreId" class="field-label">Livre <span class="italic text-muted">(uniquement les disponibles)</span></label>
+                    @if (aucunLivre)
+                    {
+                        <div class="input italic text-muted" style="cursor:not-allowed">Aucun livre disponible</div>
+                    }
+                    else
+                    {
+                        <select asp-for="LivreId" asp-items="ViewBag.LivreId" class="select">
+                            <option value="">— Sélectionner un livre disponible —</option>
+                        </select>
+                    }
+                    <span asp-validation-for="LivreId" class="text-danger"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="DateEmprunt" class="field-label"></label>
+                    <input asp-for="DateEmprunt" type="date" class="input" />
+                    <span asp-validation-for="DateEmprunt" class="text-danger"></span>
+                </div>
+
+                <div class="field" style="padding:16px;border:1px solid var(--rule);background:var(--paper)">
+                    <label class="flex align-c gap-2" style="cursor:pointer">
+                        <input type="checkbox" id="chkRendu" style="width:16px;height:16px" />
+                        <span class="small-caps" style="font-weight:500">Le livre a déjà été retourné</span>
+                    </label>
+                    <div id="zoneRetour" style="display:none;margin-top:12px">
+                        <label asp-for="DateRetour" class="field-label"></label>
+                        <input asp-for="DateRetour" type="date" class="input" id="inputDateRetour" />
+                        <span asp-validation-for="DateRetour" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="flex gap-2" style="margin-top:24px">
+                    <button type="submit" class="btn btn-primary" @(aucunLivre ? "disabled" : "")>Enregistrer</button>
+                    <a asp-action="Index" class="btn btn-ghost">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const chk   = document.getElementById('chkRendu');
+        const zone  = document.getElementById('zoneRetour');
+        const input = document.getElementById('inputDateRetour');
+
+        chk.addEventListener('change', () => {
+            zone.style.display = chk.checked ? '' : 'none';
+            if (!chk.checked) input.value = '';
+        });
+        document.getElementById('formEmprunt').addEventListener('submit', () => {
+            if (!chk.checked) input.value = '';
+        });
+    </script>
+}

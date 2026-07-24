@@ -1,0 +1,354 @@
+@using Gestion_Bibliotheque.Helpers
+@model PaginatedList<Gestion_Bibliotheque.Models.Livre>
+@{
+    ViewData["Title"] = "Catalogue";
+    var filtre    = ViewBag.Filtre    as string ?? "tous";
+    var recherche = ViewBag.Recherche as string ?? "";
+    var genreId   = ViewBag.GenreId   as int?;
+    var vue       = ViewBag.Vue       as string ?? "grille"; // grille | liste
+    var tousGenres = ViewBag.TousGenres as List<Gestion_Bibliotheque.Models.Genre> ?? new();
+    var totalDispo    = (int)(ViewBag.TotalDisponibles ?? 0);
+    var totalEmprunte = (int)(ViewBag.TotalEmpruntes   ?? 0);
+    var sortBy        = ViewBag.SortBy  as string ?? "titre";
+    var sortDir       = ViewBag.SortDir as string ?? "asc";
+#pragma warning disable CS8321
+    string SortIcon(string col) => sortBy == col ? (sortDir == "asc" ? " ↑" : " ↓") : "";
+    string NextDir(string col)  => sortBy == col && sortDir == "asc" ? "desc" : "asc";
+#pragma warning restore CS8321
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Catalogue</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Section A · Le fonds</div>
+        <h1>Catalogue</h1>
+        <div class="deck">@Model.TotalCount titres au fonds — du classique aux lettres contemporaines.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <div class="search-wrap">
+            <form asp-action="Liste" method="get" style="display:inline">
+                <input type="hidden" name="filtre" value="@filtre" />
+                <input type="hidden" name="genreId" value="@genreId" />
+                <input type="hidden" name="vue" value="@vue" />
+                <input type="text" name="recherche" value="@recherche" class="search-input" placeholder="Titre, auteur…" />
+            </form>
+        </div>
+        <a asp-action="ExportCsv" asp-route-filtre="@filtre" asp-route-recherche="@recherche" class="btn btn-ghost">
+            Exporter
+        </a>
+        <a asp-action="Create" class="btn btn-primary">Nouveau livre</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    <!-- Toolbar : statut + vue -->
+    <div class="catalog-toolbar">
+        <div class="flex align-c gap-3 wrap">
+            <span class="num-label">Statut :</span>
+            <a asp-action="Liste" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="@vue"
+               class="filter-pill @(filtre == "tous" ? "active" : "")">
+                Tous <em>@(totalDispo + totalEmprunte)</em>
+            </a>
+            <a asp-action="Liste" asp-route-filtre="disponible" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="@vue"
+               class="filter-pill @(filtre == "disponible" ? "active" : "")">
+                Disponibles <em>@totalDispo</em>
+            </a>
+            <a asp-action="Liste" asp-route-filtre="emprunte" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="@vue"
+               class="filter-pill @(filtre == "emprunte" ? "active" : "")">
+                Empruntés <em>@totalEmprunte</em>
+            </a>
+            @if (!string.IsNullOrEmpty(recherche) || genreId.HasValue)
+            {
+                <a asp-action="Liste" asp-route-filtre="@filtre" asp-route-vue="@vue" class="filter-pill">
+                    ✕ Réinitialiser
+                </a>
+            }
+        </div>
+        <div class="flex align-c gap-2">
+            <span class="num-label">Vue :</span>
+            <div class="view-toggle">
+                <a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="grille"
+                   class="@(vue == "grille" ? "active" : "")">Grille</a>
+                <a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="liste"
+                   class="@(vue == "liste" ? "active" : "")">Liste</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Genres -->
+    @if (tousGenres.Any())
+    {
+        <div class="genre-strip">
+            <a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-vue="@vue"
+               class="filter-pill @(genreId == null ? "active" : "")">
+                Tous les genres
+            </a>
+            @foreach (var g in tousGenres)
+            {
+                var isActive = genreId == g.Id;
+                var s = isActive
+                    ? $"background:{g.Couleur};color:var(--paper);border-color:{g.Couleur}"
+                    : $"border-color:{g.Couleur};color:{g.Couleur}";
+                <a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@g.Id" asp-route-vue="@vue"
+                   class="filter-pill" style="@s">
+                    @g.Nom <em style="opacity:.7">@g.Livres?.Count</em>
+                </a>
+            }
+        </div>
+    }
+
+    <hr class="hairline" style="margin:32px 0" />
+
+    <!-- Résultats -->
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">
+                @if (!string.IsNullOrEmpty(recherche)) { <text>Aucun titre ne correspond à « @recherche »</text> }
+                else if (filtre == "disponible") { <text>Aucun livre disponible</text> }
+                else if (filtre == "emprunte") { <text>Aucun livre emprunté</text> }
+                else { <text>Le catalogue est vierge</text> }
+            </div>
+            <div class="empty-sub">
+                @if (string.IsNullOrEmpty(recherche) && filtre == "tous")
+                {
+                    <a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Ouvrir le registre</a>
+                }
+                else
+                {
+                    <text>Essayez d'élargir vos critères de recherche.</text>
+                }
+            </div>
+        </div>
+    }
+    else if (vue == "grille")
+    {
+        <!-- Vue grille de couvertures -->
+        <div class="g-cover">
+            @foreach (var livre in Model)
+            {
+                var generiques = new[] { "Roman", "Classique" };
+                var genrePrim = livre.Genres.OrderBy(g => generiques.Contains(g.Nom) ? 1 : 0).FirstOrDefault();
+                var bg = genrePrim?.Couleur ?? "#6B1F1F";
+                <a asp-action="Details" asp-route-id="@livre.Id" class="book-card fade-in">
+                    <div class="cover" style="--cv-bg:@bg;--cv-fg:#FBF7EE">
+                        <div class="cv-author">@livre.Auteur?.Prenom @livre.Auteur?.Nom</div>
+                        <div class="cv-title">@livre.Titre</div>
+                        <div class="cv-year">@livre.AnneePublication</div>
+                    </div>
+                    <div class="book-card-meta">
+                        <div class="book-card-author">@livre.Auteur?.Prenom @livre.Auteur?.Nom</div>
+                        <div class="book-card-title">@livre.Titre</div>
+                        <div class="flex align-c between gap-2" style="margin-top:8px">
+                            @if (livre.NoteMoyenne.HasValue)
+                            {
+                                <span class="flex align-c gap-2">
+                                    <span class="stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <span class="@(i <= Math.Round(livre.NoteMoyenne.Value) ? "" : "star-empty")">@(i <= Math.Round(livre.NoteMoyenne.Value) ? "★" : "☆")</span>
+                                        }
+                                    </span>
+                                    <span class="num-label">@livre.NoteMoyenne.Value.ToString("0.0") · @livre.NbNotations</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="num-label">— inédit —</span>
+                            }
+                            <span class="tag @(livre.EstDisponible ? "success" : "warn")">
+                                @(livre.EstDisponible ? "disponible" : "emprunté")
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+        <partial name="_Pagination" model="Model" />
+    }
+    else
+    {
+        <!-- Vue tableau (liste) -->
+        <div class="panel">
+            <table class="table catalog-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px"></th>
+                        <th><a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="liste" asp-route-sortBy="titre" asp-route-sortDir="@NextDir("titre")" style="color:inherit;text-decoration:none">Titre@SortIcon("titre")</a></th>
+                        <th><a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="liste" asp-route-sortBy="auteur" asp-route-sortDir="@NextDir("auteur")" style="color:inherit;text-decoration:none">Auteur@SortIcon("auteur")</a></th>
+                        <th>Genre</th>
+                        <th>Note</th>
+                        <th><a asp-action="Liste" asp-route-filtre="@filtre" asp-route-recherche="@recherche" asp-route-genreId="@genreId" asp-route-vue="liste" asp-route-sortBy="annee" asp-route-sortDir="@NextDir("annee")" style="color:inherit;text-decoration:none">Année@SortIcon("annee")</a></th>
+                        <th>Statut</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var livre in Model)
+                    {
+                        var generiquesL = new[] { "Roman", "Classique" };
+                        var genrePrim = livre.Genres.OrderBy(g => generiquesL.Contains(g.Nom) ? 1 : 0).FirstOrDefault();
+                        var bg = genrePrim?.Couleur ?? "#6B1F1F";
+                        <tr>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@livre.Id" class="mini-cover" style="--cv-bg:@bg;--cv-fg:#FBF7EE" title="@livre.Titre"></a>
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@livre.Id"
+                                   style="font-family:var(--font-display);font-size:18px;font-weight:500;color:var(--ink);line-height:1.2;display:block">
+                                    @livre.Titre
+                                </a>
+                                <div class="num-label" style="margin-top:2px">@livre.ISBN</div>
+                            </td>
+                            <td>
+                                @if (livre.Auteur != null)
+                                {
+                                    <a asp-controller="Auteur" asp-action="Livres" asp-route-id="@livre.AuteurId" class="italic">
+                                        @livre.Auteur.Prenom @livre.Auteur.Nom
+                                    </a>
+                                }
+                            </td>
+                            <td>
+                                <div class="flex gap-1 wrap">
+                                    @foreach (var g in livre.Genres.Take(2))
+                                    {
+                                        <span class="tag" style="border-color:@g.Couleur;color:@g.Couleur;background:transparent">@g.Nom</span>
+                                    }
+                                    @if (livre.Genres.Count > 2)
+                                    {
+                                        <span class="tag">+@(livre.Genres.Count - 2)</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                @if (livre.NoteMoyenne.HasValue)
+                                {
+                                    <span class="stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <span class="@(i <= Math.Round(livre.NoteMoyenne.Value) ? "" : "star-empty")">@(i <= Math.Round(livre.NoteMoyenne.Value) ? "★" : "☆")</span>
+                                        }
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="mono" style="font-size:13px;color:var(--ink-2)">@livre.AnneePublication</span>
+                            </td>
+                            <td>
+                                @if (livre.EstDisponible)
+                                {
+                                    <span class="tag success">disponible</span>
+                                }
+                                else
+                                {
+                                    <span class="tag warn">emprunté</span>
+                                }
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <a asp-action="Details" asp-route-id="@livre.Id" class="btn btn-sm" title="Détails">⌕</a>
+                                    @if (!livre.EstDisponible)
+                                    {
+                                        var ea = livre.EmpruntActif;
+                                        if (ea != null)
+                                        {
+                                            <form asp-controller="Emprunt" asp-action="Retourner" asp-route-id="@ea.Id" method="post" style="display:inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm" title="Retourner">↩</button>
+                                            </form>
+                                        }
+                                    }
+                                    <a asp-action="Edit" asp-route-id="@livre.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                    <a asp-action="Delete" asp-route-id="@livre.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="Model" />
+        </div>
+    }
+
+</div>
+
+<style>
+    .catalog-toolbar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 20px; border-bottom: 1px solid var(--rule);
+        gap: 24px; flex-wrap: wrap;
+    }
+    .genre-strip {
+        display: flex; gap: 8px; flex-wrap: wrap;
+        margin-top: 24px;
+    }
+
+    /* Toggle Grille / Liste */
+    .view-toggle { display: inline-flex; border: 1px solid var(--rule); }
+    .view-toggle a {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 7px 14px;
+        color: var(--ink-3);
+        text-decoration: none;
+        transition: background .15s, color .15s;
+    }
+    .view-toggle a:hover { color: var(--ink); }
+    .view-toggle a.active { background: var(--ink); color: var(--ivory); }
+
+    /* Grille de couvertures */
+    .g-cover {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 40px 28px;
+    }
+    .book-card {
+        display: flex; flex-direction: column; gap: 14px;
+        text-decoration: none; color: inherit;
+        cursor: pointer;
+    }
+    .book-card .cover { width: 100%; }
+    .book-card-meta { display: flex; flex-direction: column; gap: 2px; }
+    .book-card-author {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin-bottom: 4px;
+    }
+    .book-card-title {
+        font-family: var(--font-display);
+        font-size: 19px; font-weight: 500;
+        line-height: 1.2;
+        color: var(--ink);
+        text-wrap: balance;
+    }
+
+    /* Mini-cover pour la vue liste */
+    .mini-cover {
+        display: block;
+        width: 38px; aspect-ratio: 2/3;
+        background: var(--cv-bg, var(--accent));
+        box-shadow:
+            inset 0 0 0 1px rgba(0,0,0,0.08),
+            -2px 2px 0 -1px rgba(0,0,0,0.08);
+        transition: transform .15s;
+    }
+    .mini-cover:hover { transform: translate(-1px, -1px); }
+
+    .catalog-table .col-actions { width: 180px; text-align: right; }
+    .catalog-table .col-num { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); width: 60px; }
+</style>

@@ -1,0 +1,88 @@
+@model Gestion_Bibliotheque.Models.Genre
+@{
+    ViewData["Title"] = Model.Nom;
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-action="Liste">Genres</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>@Model.Nom</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px;color:@Model.Couleur">Rayon · @Model.Livres.Count titres</div>
+        <h1>@Model.Nom</h1>
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <div class="deck">@Model.Description</div>
+        }
+    </div>
+    <a asp-controller="Livre" asp-action="Liste" asp-route-genreId="@Model.Id" class="btn btn-ghost">Filtrer le catalogue</a>
+</div>
+
+<div class="page-body">
+    @if (!Model.Livres.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Aucun livre dans ce rayon</div>
+        </div>
+    }
+    else
+    {
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Auteur</th>
+                        <th>Année</th>
+                        <th>Note</th>
+                        <th>Statut</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var livre in Model.Livres.OrderBy(l => l.Titre))
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Livre" asp-action="Details" asp-route-id="@livre.Id"
+                                   style="font-family:var(--font-display);font-size:18px;font-weight:500;color:var(--ink)">
+                                    @livre.Titre
+                                </a>
+                            </td>
+                            <td><span class="italic text-soft">@livre.Auteur?.Prenom @livre.Auteur?.Nom</span></td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@livre.AnneePublication</td>
+                            <td>
+                                @if (livre.NoteMoyenne.HasValue)
+                                {
+                                    <span class="stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <span class="@(i <= Math.Round(livre.NoteMoyenne.Value) ? "" : "star-empty")">@(i <= Math.Round(livre.NoteMoyenne.Value) ? "★" : "☆")</span>
+                                        }
+                                    </span>
+                                    <span class="mono" style="font-size:11px;color:var(--ink-3);margin-left:6px">@livre.NoteMoyenne.Value.ToString("0.0")</span>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>
+                                @if (livre.EstDisponible) { <span class="tag success">disponible</span> }
+                                else                      { <span class="tag warn">emprunté</span> }
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <a asp-controller="Livre" asp-action="Details" asp-route-id="@livre.Id" class="btn btn-sm" title="Détails">⌕</a>
+                                    <a asp-controller="Livre" asp-action="Edit"    asp-route-id="@livre.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

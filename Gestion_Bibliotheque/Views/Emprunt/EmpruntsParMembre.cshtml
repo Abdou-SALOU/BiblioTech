@@ -1,0 +1,165 @@
+@model Gestion_Bibliotheque.Models.Membre
+@{
+    ViewData["Title"] = $"Emprunts de {Model.Prenom} {Model.Nom}";
+    var empruntsEnCours = Model.Emprunts.Where(e => !e.EstRendu).ToList();
+    var empruntsRendus  = Model.Emprunts.Where(e =>  e.EstRendu).ToList();
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-controller="Membre" asp-action="Liste">Lecteurs</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>@Model.Prenom @Model.Nom</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Registre individuel</div>
+        <h1>Emprunts de @Model.Prenom @Model.Nom</h1>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Nouvel emprunt</a>
+</div>
+
+<div class="page-body">
+
+    <!-- Profil -->
+    <div class="panel" style="margin-bottom:32px">
+        <div class="panel-pad">
+            <div class="flex align-c gap-3">
+                <div class="avatar lg">@Model.Prenom.Substring(0,1)@Model.Nom.Substring(0,1)</div>
+                <div>
+                    <div style="font-family:var(--font-display);font-size:24px;font-weight:500;color:var(--ink)">@Model.Prenom @Model.Nom</div>
+                    <div class="italic text-soft">@Model.Email</div>
+                    <div class="mono" style="font-size:13px;color:var(--ink-2);margin-top:2px">@Model.Telephone</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-block">
+            <div class="num-label">Total emprunts</div>
+            <div class="stat-value">@Model.Emprunts.Count</div>
+        </div>
+        <div class="stat-block">
+            <div class="num-label">En cours</div>
+            <div class="stat-value" style="color:var(--gold)">@empruntsEnCours.Count</div>
+        </div>
+        <div class="stat-block">
+            <div class="num-label">Rendus</div>
+            <div class="stat-value" style="color:var(--moss)">@empruntsRendus.Count</div>
+        </div>
+    </div>
+
+    @if (empruntsEnCours.Any())
+    {
+        <div class="panel" style="margin-top:32px">
+            <div class="panel-head">
+                <h3>Emprunts en cours</h3>
+                <span class="tag warn">@empruntsEnCours.Count</span>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Auteur</th>
+                        <th>Sortie</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var emprunt in empruntsEnCours.OrderByDescending(e => e.DateEmprunt))
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Livre" asp-action="Details" asp-route-id="@emprunt.LivreId"
+                                   style="font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--ink)">
+                                    @emprunt.Livre?.Titre
+                                </a>
+                            </td>
+                            <td><span class="italic text-soft">@emprunt.Livre?.Auteur?.Prenom @emprunt.Livre?.Auteur?.Nom</span></td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@emprunt.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <form asp-action="Retourner" asp-route-id="@emprunt.Id" method="post" style="display:inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm" title="Retourner">↩</button>
+                                    </form>
+                                    <a asp-action="Edit" asp-route-id="@emprunt.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (empruntsRendus.Any())
+    {
+        <div class="panel" style="margin-top:32px">
+            <div class="panel-head">
+                <h3>Historique des retours</h3>
+                <span class="tag success">@empruntsRendus.Count</span>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Auteur</th>
+                        <th>Sortie</th>
+                        <th>Retour</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var emprunt in empruntsRendus.OrderByDescending(e => e.DateRetour))
+                    {
+                        <tr>
+                            <td><span style="font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--ink)">@emprunt.Livre?.Titre</span></td>
+                            <td><span class="italic text-soft">@emprunt.Livre?.Auteur?.Prenom @emprunt.Livre?.Auteur?.Nom</span></td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@emprunt.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@emprunt.DateRetour?.ToString("dd/MM/yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (!Model.Emprunts.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Aucun mouvement</div>
+            <div class="empty-sub"><a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Enregistrer un emprunt</a></div>
+        </div>
+    }
+</div>
+
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0;
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+    }
+    .stat-block {
+        padding: 28px 32px;
+        border-right: 1px solid var(--rule);
+    }
+    .stat-block:last-child { border-right: 0; }
+    .stat-value {
+        font-family: var(--font-display);
+        font-size: 56px; font-weight: 300;
+        letter-spacing: -0.022em; line-height: 1;
+        color: var(--ink);
+        margin-top: 12px;
+    }
+    @@media (max-width: 700px) {
+        .stats-grid { grid-template-columns: 1fr; }
+        .stat-block { border-right: 0; border-bottom: 1px solid var(--rule); }
+        .stat-block:last-child { border-bottom: 0; }
+    }
+</style>

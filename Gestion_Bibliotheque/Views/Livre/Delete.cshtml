@@ -1,0 +1,51 @@
+@model Gestion_Bibliotheque.Models.Livre
+@{
+    ViewData["Title"] = "Supprimer le livre";
+}
+
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-trash me-2 text-danger"></i>Supprimer le livre</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Liste">Livres</a></li>
+                <li class="breadcrumb-item active">Supprimer</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-exclamation-triangle text-danger"></i> Confirmer la suppression</h5>
+            </div>
+            <div class="p-4">
+                <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    Cette action est irréversible.
+                </div>
+
+                <div class="card mb-4" style="border:none;background:#f8fafc">
+                    <div class="p-3">
+                        <div class="fw-600 mb-1">@Model.Titre</div>
+                        <div class="text-muted small mb-1"><i class="bi bi-person me-1"></i>@Model.Auteur?.Prenom @Model.Auteur?.Nom</div>
+                        <div class="text-muted small"><code>@Model.ISBN</code> · @Model.AnneePublication</div>
+                    </div>
+                </div>
+
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash me-1"></i> Confirmer la suppression
+                        </button>
+                        <a asp-action="Liste" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

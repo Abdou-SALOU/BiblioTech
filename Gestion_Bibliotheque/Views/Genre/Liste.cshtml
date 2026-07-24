@@ -1,0 +1,74 @@
+@model IEnumerable<Gestion_Bibliotheque.Models.Genre>
+@{
+    ViewData["Title"] = "Genres & rayons";
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Genres</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Section C · Rayons</div>
+        <h1>Genres & rayons</h1>
+        <div class="deck">@Model.Count() rayons recensés au catalogue.</div>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Nouveau genre</a>
+</div>
+
+<div class="page-body">
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Aucun genre défini</div>
+            <div class="empty-sub"><a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Définir un premier rayon</a></div>
+        </div>
+    }
+    else
+    {
+        <div class="genre-grid">
+            @foreach (var genre in Model)
+            {
+                <div class="genre-card">
+                    <div class="flex align-c between" style="margin-bottom:14px">
+                        <div class="num-label" style="color:@genre.Couleur">@genre.Nom.Substring(0, Math.Min(2, genre.Nom.Length))</div>
+                        <div class="action-btns">
+                            <a asp-action="Edit" asp-route-id="@genre.Id" class="btn btn-sm" title="Modifier">✎</a>
+                            <a asp-action="Delete" asp-route-id="@genre.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                        </div>
+                    </div>
+                    <h3 class="display" style="font-size:28px;font-weight:400;line-height:1.05">@genre.Nom</h3>
+                    @if (!string.IsNullOrEmpty(genre.Description))
+                    {
+                        <p class="italic clamp-3" style="margin:10px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.6">@genre.Description</p>
+                    }
+                    <div style="border-top:1px solid @genre.Couleur;margin-top:18px;padding-top:14px">
+                        <a asp-action="Livres" asp-route-id="@genre.Id"
+                           class="flex align-c between" style="color:@genre.Couleur;font-family:var(--font-body);font-variant:small-caps;letter-spacing:0.08em">
+                            <span>@genre.Livres.Count titres</span>
+                            <span>→</span>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .genre-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 28px;
+    }
+    .genre-card {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        padding: 28px;
+        transition: background .15s;
+    }
+    .genre-card:hover { background: var(--paper-2); }
+</style>

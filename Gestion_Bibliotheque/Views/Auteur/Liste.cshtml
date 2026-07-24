@@ -1,0 +1,103 @@
+@using Gestion_Bibliotheque.Helpers
+@model PaginatedList<Gestion_Bibliotheque.Models.Auteur>
+@{
+    ViewData["Title"] = "Auteurs";
+    var recherche = ViewBag.Recherche as string ?? "";
+    var sortBy    = ViewBag.SortBy  as string ?? "nom";
+    var sortDir   = ViewBag.SortDir as string ?? "asc";
+#pragma warning disable CS8321
+    string SortIcon(string col) => sortBy == col ? (sortDir == "asc" ? " ↑" : " ↓") : "";
+    string NextDir(string col)  => sortBy == col && sortDir == "asc" ? "desc" : "asc";
+#pragma warning restore CS8321
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Auteurs</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Section B · Plumes</div>
+        <h1>Auteurs</h1>
+        <div class="deck">@Model.TotalCount plumes inscrites au registre.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <div class="search-wrap">
+            <form asp-action="Liste" method="get" style="display:inline">
+                <input type="text" name="recherche" value="@recherche" class="search-input" placeholder="Nom, nationalité…" />
+            </form>
+        </div>
+        <a asp-action="ExportCsv" asp-route-recherche="@recherche" class="btn btn-ghost">Exporter</a>
+        <a asp-action="Create" class="btn btn-primary">Nouvel auteur</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    @if (!string.IsNullOrEmpty(recherche))
+    {
+        <div class="flex align-c gap-2" style="margin-bottom:24px">
+            <span class="num-label">Recherche :</span>
+            <span class="italic">« @recherche »</span>
+            <a asp-action="Liste" class="filter-pill">✕ Réinitialiser</a>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">@(string.IsNullOrEmpty(recherche) ? "Aucun auteur" : $"Aucun résultat pour « {recherche} »")</div>
+            @if (string.IsNullOrEmpty(recherche))
+            {
+                <div class="empty-sub"><a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Inscrire le premier auteur</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:60px">N°</th>
+                        <th><a asp-action="Liste" asp-route-recherche="@recherche" asp-route-sortBy="nom" asp-route-sortDir="@NextDir("nom")" style="color:inherit;text-decoration:none">Auteur@SortIcon("nom")</a></th>
+                        <th><a asp-action="Liste" asp-route-recherche="@recherche" asp-route-sortBy="nationalite" asp-route-sortDir="@NextDir("nationalite")" style="color:inherit;text-decoration:none">Nationalité@SortIcon("nationalite")</a></th>
+                        <th><a asp-action="Liste" asp-route-recherche="@recherche" asp-route-sortBy="oeuvres" asp-route-sortDir="@NextDir("oeuvres")" style="color:inherit;text-decoration:none">Œuvres@SortIcon("oeuvres")</a></th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var auteur in Model)
+                    {
+                        <tr>
+                            <td class="col-num">@auteur.Id</td>
+                            <td>
+                                <div class="flex align-c gap-2">
+                                    <div class="avatar">@auteur.Prenom.Substring(0,1)@auteur.Nom.Substring(0,1)</div>
+                                    <a asp-action="Livres" asp-route-id="@auteur.Id"
+                                       style="font-family:var(--font-display);font-size:18px;font-weight:500;color:var(--ink)">
+                                        @auteur.Prenom @auteur.Nom
+                                    </a>
+                                </div>
+                            </td>
+                            <td><span class="italic text-soft">@auteur.Nationalite</span></td>
+                            <td>
+                                <a asp-action="Livres" asp-route-id="@auteur.Id" class="tag">@auteur.Livres.Count œuvre(s)</a>
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <a asp-action="Livres" asp-route-id="@auteur.Id" class="btn btn-sm" title="Œuvres">⌕</a>
+                                    <a asp-action="Edit"   asp-route-id="@auteur.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                    <a asp-action="Delete" asp-route-id="@auteur.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="Model" />
+        </div>
+    }
+</div>

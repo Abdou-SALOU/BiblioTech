@@ -1,0 +1,107 @@
+@model Gestion_Bibliotheque.Models.Auteur
+@{
+    ViewData["Title"] = $"Livres de {Model.Prenom} {Model.Nom}";
+    var recherche = ViewBag.Recherche as string;
+    var livres = Model.Livres.OrderBy(l => l.Titre).ToList();
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-action="Liste">Auteurs</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>@Model.Prenom @Model.Nom</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">@Model.Nationalite · @livres.Count œuvre(s)</div>
+        <h1>@Model.Prenom @Model.Nom</h1>
+    </div>
+    <a asp-controller="Livre" asp-action="Create" class="btn btn-primary">Nouveau livre</a>
+</div>
+
+<div class="page-body">
+
+    <div class="flex gap-2 wrap align-c between" style="margin-bottom:24px">
+        <form method="get" asp-action="Livres" asp-route-id="@Model.Id" class="search-wrap">
+            <input type="search" name="recherche" value="@recherche" class="search-input" placeholder="Titre, ISBN…" />
+        </form>
+        @if (!string.IsNullOrWhiteSpace(recherche))
+        {
+            <a asp-action="Livres" asp-route-id="@Model.Id" class="filter-pill">✕ Réinitialiser</a>
+        }
+    </div>
+
+    @if (!livres.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">@(string.IsNullOrWhiteSpace(recherche) ? "Aucune œuvre pour cet auteur" : $"Aucun résultat pour « {recherche} »")</div>
+            @if (string.IsNullOrWhiteSpace(recherche))
+            {
+                <div class="empty-sub"><a asp-controller="Livre" asp-action="Create" class="btn btn-primary" style="margin-top:18px">Ajouter une œuvre</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>ISBN</th>
+                        <th>Année</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var livre in livres)
+                    {
+                        bool hasDesc = !string.IsNullOrWhiteSpace(livre.Description);
+                        <tr class="livre-row @(hasDesc ? "has-desc" : "")"
+                            @(hasDesc ? $"onclick=\"toggleDesc({livre.Id})\" style=\"cursor:pointer\"" : "")>
+                            <td>
+                                <div class="flex align-c gap-2">
+                                    <span style="font-family:var(--font-display);font-size:18px;font-weight:500;color:var(--ink)">@livre.Titre</span>
+                                    @if (hasDesc)
+                                    {
+                                        <span class="num-label" id="icon-@livre.Id" style="transition:transform .2s">▾</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-3)">@livre.ISBN</td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@livre.AnneePublication</td>
+                            <td class="col-actions" onclick="event.stopPropagation()">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    <a asp-controller="Livre" asp-action="Details" asp-route-id="@livre.Id" class="btn btn-sm" title="Détails">⌕</a>
+                                    <a asp-controller="Livre" asp-action="Edit"    asp-route-id="@livre.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                    <a asp-controller="Livre" asp-action="Delete"  asp-route-id="@livre.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                                </div>
+                            </td>
+                        </tr>
+                        @if (hasDesc)
+                        {
+                            <tr id="desc-@livre.Id" style="display:none;background:var(--paper)">
+                                <td colspan="4" style="padding:20px 28px">
+                                    <p class="italic" style="margin:0;line-height:1.7;color:var(--ink-2)">« @livre.Description »</p>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    function toggleDesc(id) {
+        const row  = document.getElementById('desc-' + id);
+        const icon = document.getElementById('icon-' + id);
+        if (!row) return;
+        const open = row.style.display === 'none';
+        row.style.display = open ? 'table-row' : 'none';
+        if (icon) icon.style.transform = open ? 'rotate(180deg)' : '';
+    }
+</script>

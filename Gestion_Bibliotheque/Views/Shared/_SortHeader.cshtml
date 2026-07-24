@@ -1,0 +1,17 @@
+@* Usage: <partial name="_SortHeader" model='new { Label="Nom", Col="nom", Action="Liste", Controller="Auteur" }' /> *@
+@{
+    var label      = (string)(ViewData["Label"] ?? "");
+    var col        = (string)(ViewData["Col"]   ?? "");
+    var action     = (string)(ViewData["Action"] ?? "Liste");
+    var controller = (string)(ViewData["Controller"] ?? "");
+    var currentCol = ViewBag.SortBy  as string ?? "";
+    var currentDir = ViewBag.SortDir as string ?? "asc";
+    var nextDir    = (currentCol == col && currentDir == "asc") ? "desc" : "asc";
+    var arrow      = currentCol == col ? (currentDir == "asc" ? " ↑" : " ↓") : "";
+}
+<a asp-action="@action" asp-controller="@controller"
+   asp-all-route-data="@(ViewBag.PaginationRouteExtra as Dictionary<string,string?> ?? new())"
+   asp-route-sortBy="@col" asp-route-sortDir="@nextDir"
+   style="color:inherit;text-decoration:none;white-space:nowrap">
+    @label<span style="opacity:.5;font-size:.85em">@arrow</span>
+</a>

@@ -1,0 +1,56 @@
+@model Gestion_Bibliotheque.Models.Auteur
+@{
+    ViewData["Title"] = "Supprimer l'auteur";
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-action="Liste">Auteurs</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Suppression</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px;color:var(--danger)">Erratum</div>
+        <h1>Retirer une plume</h1>
+    </div>
+</div>
+
+<div class="page-body">
+<div style="max-width:640px;margin:0 auto">
+
+    <div class="panel" style="border-left:3px solid var(--danger)">
+        <div class="panel-pad">
+            <div class="eyebrow" style="color:var(--danger);margin-bottom:10px">Confirmation requise</div>
+            <p class="italic" style="font-size:17px;color:var(--ink);margin:0 0 18px">
+                Êtes-vous certain de vouloir retirer cet auteur du registre&nbsp;?
+                @if (Model.Livres.Any())
+                {
+                    <br /><span style="color:var(--danger);font-style:normal;font-weight:500">@Model.Livres.Count œuvre(s) lui sont rattachées.</span>
+                }
+            </p>
+
+            <hr class="hairline" style="margin:20px 0" />
+
+            <div class="flex align-c gap-3">
+                <div class="avatar lg">@Model.Prenom.Substring(0,1)@Model.Nom.Substring(0,1)</div>
+                <div>
+                    <div style="font-family:var(--font-display);font-size:24px;font-weight:500">@Model.Prenom @Model.Nom</div>
+                    <div class="italic text-soft">@Model.Nationalite</div>
+                    <div class="num-label" style="margin-top:6px">@Model.Livres.Count œuvre(s) associée(s)</div>
+                </div>
+            </div>
+
+            <form asp-action="Delete" method="post" style="margin-top:24px">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+                    <a asp-action="Liste" class="btn btn-ghost">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>

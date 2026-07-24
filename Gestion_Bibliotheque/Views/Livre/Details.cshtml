@@ -1,0 +1,398 @@
+@model Gestion_Bibliotheque.Models.Livre
+@{
+    ViewData["Title"] = Model.Titre;
+    var historique   = Model.Emprunts.OrderByDescending(e => e.DateEmprunt).ToList();
+    var empruntActif = Model.EmpruntActif;
+    var notations    = Model.Notations.OrderByDescending(n => n.DateNotation).ToList();
+    var note         = Model.NoteMoyenne;
+    int nbNote       = Model.NbNotations;
+
+    int[] repartition = new int[5];
+    foreach (var n in notations) if (n.Note >= 1 && n.Note <= 5) repartition[n.Note - 1]++;
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <a asp-action="Liste">Catalogue</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>@Model.Titre</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">
+            @if (Model.Auteur != null) { @($"par {Model.Auteur.Prenom} {Model.Auteur.Nom}") }
+            @if (Model.AnneePublication > 0) { <text> · @Model.AnneePublication</text> }
+        </div>
+        <h1>@Model.Titre</h1>
+    </div>
+    <div class="flex gap-2 wrap">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-ghost">Modifier</a>
+        <a asp-action="Liste" class="btn btn-ghost">← Retour</a>
+    </div>
+</div>
+
+<div class="page-body">
+<div class="livre-grid">
+
+    <!-- ── Colonne gauche : infos + statut + stats ──────────────── -->
+    <aside class="livre-side">
+
+        <div class="panel">
+            <div class="panel-pad">
+                <div class="eyebrow">Fiche bibliographique</div>
+                <h2 class="h-3" style="margin-top:10px">@Model.Titre</h2>
+                @if (Model.Auteur != null)
+                {
+                    <a asp-controller="Auteur" asp-action="Livres" asp-route-id="@Model.AuteurId"
+                       class="italic" style="display:block;margin-top:6px;color:var(--ink-2)">
+                        @Model.Auteur.Prenom @Model.Auteur.Nom
+                    </a>
+                }
+                @if (note.HasValue)
+                {
+                    <div class="flex align-c gap-2" style="margin-top:14px">
+                        <span class="stars">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <span class="@(i <= Math.Round(note.Value) ? "" : "star-empty")">@(i <= Math.Round(note.Value) ? "★" : "☆")</span>
+                            }
+                        </span>
+                        <span class="mono" style="font-size:12px;color:var(--ink-2)">@note.Value.ToString("0.0") · @nbNote avis</span>
+                    </div>
+                }
+
+                @if (Model.Genres.Any())
+                {
+                    <div class="flex gap-1 wrap" style="margin-top:18px">
+                        @foreach (var g in Model.Genres)
+                        {
+                            <a asp-controller="Genre" asp-action="Livres" asp-route-id="@g.Id"
+                               class="tag" style="border-color:@g.Couleur;color:@g.Couleur;background:transparent">@g.Nom</a>
+                        }
+                    </div>
+                }
+
+                <hr class="hairline" style="margin:22px 0" />
+
+                <div class="meta-list">
+                    <div class="meta-row"><span class="num-label">ISBN</span><span class="mono" style="font-size:13px">@Model.ISBN</span></div>
+                    <div class="meta-row"><span class="num-label">Année</span><span>@Model.AnneePublication</span></div>
+                    @if (Model.Auteur != null)
+                    {
+                        <div class="meta-row"><span class="num-label">Nationalité</span><span class="italic">@Model.Auteur.Nationalite</span></div>
+                    }
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <div class="panel-pad" style="border-top:1px solid var(--rule)">
+                    <div class="eyebrow" style="margin-bottom:10px">Résumé</div>
+                    <p style="font-size:15.5px;line-height:1.7;color:var(--ink-2);margin:0">@Model.Description</p>
+                </div>
+            }
+
+            <div class="panel-pad" style="border-top:1px solid var(--rule)">
+                @if (Model.EstDisponible)
+                {
+                    <div class="eyebrow">Statut</div>
+                    <div class="h-3 small-caps" style="color:var(--moss);margin-top:6px">Disponible</div>
+                    <div class="italic text-muted" style="margin-top:4px">Prêt à être emprunté.</div>
+                    <a asp-controller="Emprunt" asp-action="Create" class="btn btn-primary" style="margin-top:18px;width:100%">
+                        Enregistrer un emprunt
+                    </a>
+                }
+                else if (empruntActif != null)
+                {
+                    var jours = (DateTime.Today - empruntActif.DateEmprunt).Days;
+                    var retard = jours > 14;
+                    <div class="eyebrow">Statut</div>
+                    <div class="h-3 small-caps" style="color:@(retard?"var(--danger)":"var(--gold)");margin-top:6px">
+                        @(retard ? "En retard" : "Emprunté")
+                    </div>
+                    <div class="italic text-muted" style="margin-top:4px">Depuis @jours jour(s)</div>
+
+                    <hr class="hairline-soft" style="margin:14px 0" />
+
+                    <div class="flex align-c gap-2">
+                        <div class="avatar">@empruntActif.Membre?.Prenom.Substring(0,1)@empruntActif.Membre?.Nom.Substring(0,1)</div>
+                        <div>
+                            <a asp-controller="Emprunt" asp-action="EmpruntsParMembre" asp-route-id="@empruntActif.MembreId"
+                               style="font-family:var(--font-display);font-size:17px;color:var(--ink)">
+                                @empruntActif.Membre?.Prenom @empruntActif.Membre?.Nom
+                            </a>
+                            <div class="num-label">depuis le @empruntActif.DateEmprunt.ToString("dd/MM/yyyy")</div>
+                        </div>
+                    </div>
+                    <form asp-controller="Emprunt" asp-action="Retourner" asp-route-id="@empruntActif.Id" method="post" style="margin-top:14px">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary" style="width:100%">Marquer comme rendu</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="panel" style="margin-top:24px">
+            <div class="panel-head">
+                <h3>Registre</h3>
+            </div>
+            <div class="panel-pad">
+                <div class="meta-list">
+                    <div class="meta-row"><span class="num-label">Total emprunts</span><span class="h-3">@historique.Count</span></div>
+                    <div class="meta-row"><span class="num-label">Rendus</span><span class="h-3">@historique.Count(e => e.EstRendu)</span></div>
+                    @if (historique.Any())
+                    {
+                        <div class="meta-row"><span class="num-label">Dernier emprunt</span><span class="mono" style="font-size:13px">@historique.First().DateEmprunt.ToString("dd/MM/yyyy")</span></div>
+                    }
+                    <div class="meta-row">
+                        <span class="num-label">Note moyenne</span>
+                        <span class="h-3" style="color:var(--gold)">
+                            @(note.HasValue ? $"{note.Value:0.0}/5" : "—")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ── Colonne droite : avis + historique ───────────────────── -->
+    <section class="livre-main">
+
+        <div class="panel">
+            <div class="panel-head">
+                <h3>Notes & avis des lecteurs</h3>
+                <span class="tag">@nbNote avis</span>
+            </div>
+            <div class="panel-pad">
+
+                @if (nbNote > 0)
+                {
+                    <div class="flex gap-6 wrap align-c" style="margin-bottom:24px">
+                        <div class="center" style="min-width:140px">
+                            <div class="display" style="font-size:64px;font-weight:300;line-height:1;color:var(--ink)">@note!.Value.ToString("0.0")</div>
+                            <div class="stars lg" style="margin-top:6px">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <span class="@(i <= Math.Round(note.Value) ? "" : "star-empty")">@(i <= Math.Round(note.Value) ? "★" : "☆")</span>
+                                }
+                            </div>
+                            <div class="num-label" style="margin-top:6px">sur @nbNote avis</div>
+                        </div>
+                        <div class="flex-1" style="min-width:240px">
+                            @for (int s = 5; s >= 1; s--)
+                            {
+                                var pct = nbNote > 0 ? (repartition[s - 1] * 100 / nbNote) : 0;
+                                <div class="flex align-c gap-2" style="margin-bottom:6px">
+                                    <span class="mono" style="font-size:11px;width:14px;text-align:right">@s</span>
+                                    <span style="color:var(--gold)">★</span>
+                                    <div style="flex:1;height:4px;background:var(--rule-soft)">
+                                        <div style="height:100%;background:var(--gold);width:@(pct)%"></div>
+                                    </div>
+                                    <span class="mono" style="font-size:11px;width:24px">@repartition[s-1]</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <hr class="hairline" style="margin:24px 0" />
+                }
+
+                <div style="margin-bottom:24px">
+                    <div class="eyebrow" style="margin-bottom:14px">Laisser un avis</div>
+                    <form asp-controller="Notation" asp-action="Ajouter" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="LivreId" value="@Model.Id" />
+
+                        <div class="field">
+                            <label class="field-label">Votre note</label>
+                            <div class="rating-group" id="ratingGroup">
+                                @for (int s = 5; s >= 1; s--)
+                                {
+                                    <input class="rating-input" type="radio" name="Note" id="star@(s)" value="@s" />
+                                    <label class="rating-label" for="star@(s)" title="@s étoile(s)">★</label>
+                                }
+                            </div>
+                            <div class="text-danger" id="noteError" style="display:none">Veuillez sélectionner une note.</div>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label">Votre prénom</label>
+                            <input type="text" name="NomLecteur" class="input" placeholder="Ex : Ibrahim" required maxlength="100" />
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label">Commentaire <span class="italic text-muted">(optionnel)</span></label>
+                            <textarea name="Commentaire" class="textarea" rows="3" placeholder="Partagez votre avis…" maxlength="1000"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="btnSubmitAvis">Publier mon avis</button>
+                    </form>
+                </div>
+
+                @if (notations.Any())
+                {
+                    <hr class="hairline" style="margin:24px 0" />
+                    <div class="eyebrow" style="margin-bottom:14px">@nbNote avis de lecteurs</div>
+                    <div class="col" style="gap:18px">
+                        @foreach (var n in notations)
+                        {
+                            <div class="notation-card">
+                                <div class="flex align-c between gap-2">
+                                    <div class="flex align-c gap-2">
+                                        <div class="avatar">@n.NomLecteur.Substring(0, Math.Min(2, n.NomLecteur.Length)).ToUpper()</div>
+                                        <div>
+                                            <div style="font-family:var(--font-display);font-size:17px;color:var(--ink)">@n.NomLecteur</div>
+                                            <div class="flex align-c gap-2">
+                                                <span class="stars" style="font-size:12px">
+                                                    @for (int i = 1; i <= 5; i++)
+                                                    {
+                                                        <span class="@(i <= n.Note ? "" : "star-empty")">@(i <= n.Note ? "★" : "☆")</span>
+                                                    }
+                                                </span>
+                                                <span class="num-label">@n.DateNotation.ToString("dd/MM/yyyy")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <form asp-controller="Notation" asp-action="Supprimer" method="post" style="flex-shrink:0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@n.Id" />
+                                        <input type="hidden" name="livreId" value="@Model.Id" />
+                                        <button type="submit" class="btn btn-sm btn-ghost" title="Supprimer">✕</button>
+                                    </form>
+                                </div>
+                                @if (!string.IsNullOrEmpty(n.Commentaire))
+                                {
+                                    <p class="italic" style="margin:10px 0 0;color:var(--ink-2);line-height:1.6">« @n.Commentaire »</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty">
+                        <div class="fleuron-lg">❦</div>
+                        <div class="empty-title">Aucun avis pour l'instant</div>
+                        <div class="empty-sub">Soyez le premier à laisser un avis.</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Historique emprunts -->
+        <div class="panel" style="margin-top:24px">
+            <div class="panel-head">
+                <h3>Historique des emprunts</h3>
+                <span class="tag">@historique.Count mouvement(s)</span>
+            </div>
+            @if (!historique.Any())
+            {
+                <div class="empty">
+                    <div class="fleuron-lg">❦</div>
+                    <div class="empty-title">Aucun emprunt</div>
+                    <div class="empty-sub">Ce livre n'a jamais été emprunté.</div>
+                </div>
+            }
+            else
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Lecteur</th>
+                            <th>Emprunt</th>
+                            <th>Retour</th>
+                            <th>Durée</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in historique)
+                        {
+                            var jours = e.EstRendu
+                                ? (int)(e.DateRetour!.Value - e.DateEmprunt).TotalDays
+                                : (int)(DateTime.Today - e.DateEmprunt).TotalDays;
+                            var enRetardItem = !e.EstRendu && jours > 14;
+                            <tr class="@(enRetardItem ? "table-danger" : "")">
+                                <td>
+                                    @if (e.Membre != null)
+                                    {
+                                        <div class="flex align-c gap-2">
+                                            <div class="avatar">@e.Membre.Prenom.Substring(0,1)@e.Membre.Nom.Substring(0,1)</div>
+                                            <a asp-controller="Emprunt" asp-action="EmpruntsParMembre" asp-route-id="@e.MembreId"
+                                               style="font-family:var(--font-display);font-size:16px;color:var(--ink)">
+                                                @e.Membre.Prenom @e.Membre.Nom
+                                            </a>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="mono" style="font-size:13px;color:var(--ink-2)">@e.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                                <td class="mono" style="font-size:13px;color:var(--ink-2)">@(e.DateRetour.HasValue ? e.DateRetour.Value.ToString("dd/MM/yyyy") : "—")</td>
+                                <td class="mono" style="font-size:13px;color:var(--ink-3)">@jours j</td>
+                                <td>
+                                    @if (e.EstRendu)        { <span class="tag success">rendu</span> }
+                                    else if (enRetardItem)  { <span class="tag danger">en retard</span> }
+                                    else                    { <span class="tag warn">en cours</span> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </section>
+</div>
+</div>
+
+<style>
+    .livre-grid {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 36px;
+        align-items: start;
+    }
+    @@media (max-width: 1100px) {
+        .livre-grid { grid-template-columns: 1fr; }
+    }
+    .meta-list { display: flex; flex-direction: column; gap: 12px; }
+    .meta-row {
+        display: flex; align-items: baseline; justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--rule-soft);
+    }
+    .meta-row:last-child { border-bottom: 0; }
+
+    .rating-input { display: none; }
+    .rating-label {
+        font-size: 28px;
+        color: var(--rule);
+        cursor: pointer;
+        transition: color .15s;
+        line-height: 1;
+    }
+    .rating-group {
+        display: flex; flex-direction: row-reverse; gap: 4px;
+        justify-content: flex-end;
+    }
+    .rating-group:hover .rating-label,
+    .rating-input:checked ~ .rating-label,
+    .rating-label:hover,
+    .rating-label:hover ~ .rating-label { color: var(--gold); }
+    .rating-group .rating-label:hover ~ .rating-label { color: var(--gold); }
+
+    .notation-card {
+        background: var(--paper);
+        border: 1px solid var(--rule-soft);
+        padding: 16px 20px;
+    }
+</style>
+
+@section Scripts {
+<script>
+    document.getElementById('btnSubmitAvis')?.addEventListener('click', function (e) {
+        const noteChoisie = document.querySelector('input[name="Note"]:checked');
+        const err = document.getElementById('noteError');
+        if (!noteChoisie) { e.preventDefault(); err.style.display = ''; }
+        else { err.style.display = 'none'; }
+    });
+</script>
+}

@@ -1,0 +1,39 @@
+@model Gestion_Bibliotheque.Models.Genre
+@{ ViewData["Title"] = "Supprimer le genre"; }
+
+<div class="page-header">
+    <div><h1><i class="bi bi-trash me-2 text-danger"></i>Supprimer le genre</h1></div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-exclamation-triangle text-danger"></i> Confirmer</h5>
+            </div>
+            <div class="p-4">
+                <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Le genre sera retiré de tous les livres associés.
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 mb-4 rounded-3" style="background:#f8fafc">
+                    <div style="width:44px;height:44px;border-radius:11px;background:@(Model.Couleur+"18");color:@Model.Couleur;display:flex;align-items:center;justify-content:center;font-size:1.2rem">
+                        <i class="bi @Model.Icone"></i>
+                    </div>
+                    <div>
+                        <div class="fw-700">@Model.Nom</div>
+                        <div class="text-muted small">@Model.Livres.Count livre(s) associé(s)</div>
+                    </div>
+                </div>
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Supprimer</button>
+                        <a asp-action="Liste" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

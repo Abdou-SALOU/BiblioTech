@@ -1,0 +1,231 @@
+@using Gestion_Bibliotheque.Models
+@{
+    ViewData["Title"] = "Suggestions";
+    Layout = "_LayoutLecteur";
+    var coupDeCoeur     = ViewBag.CoupDeCoeur     as Livre;
+    var recommandes     = ViewBag.Recommandes     as List<Livre> ?? new List<Livre>();
+    var surprises       = ViewBag.Surprises       as List<Livre> ?? new List<Livre>();
+    var genresPreferes  = ViewBag.GenresPreferes  as dynamic;
+    var hasHistorique   = (bool)(ViewBag.HasHistorique ?? false);
+    var generiques      = new[] { "Roman", "Classique" };
+    string CouleurCouverture(Livre l)
+    {
+        var g = l.Genres.OrderBy(g => generiques.Contains(g.Nom) ? 1 : 0).FirstOrDefault();
+        return g?.Couleur ?? "#6b7280";
+    }
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-action="Index">Mon espace</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Suggestions</span>
+        </div>
+        <h1>Suggestions de lecture</h1>
+        <div class="deck">Une sélection renouvelée chaque jour — au gré de vos goûts et du hasard.</div>
+    </div>
+    <a asp-action="Suggestions" class="btn btn-ghost" title="Rafraîchir">↻ Actualiser</a>
+</div>
+
+<div class="page-body">
+
+    @* ── Coup de cœur du jour ─────────────────────────────────────── *@
+    @if (coupDeCoeur != null)
+    {
+        var couleur = CouleurCouverture(coupDeCoeur);
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:14px">
+            <span class="num-label" style="margin-right:10px">№ I</span> Coup de cœur du jour
+        </h2>
+        <div class="panel" style="display:grid;grid-template-columns:200px 1fr;gap:0;overflow:hidden;margin-bottom:36px;padding:0">
+            <div style="background:@couleur;display:flex;align-items:center;justify-content:center;padding:24px;min-height:240px">
+                <div style="color:rgba(255,255,255,.95);font-family:var(--font-display);font-size:18px;font-weight:500;text-align:center;line-height:1.3;font-style:italic">@coupDeCoeur.Titre</div>
+            </div>
+            <div style="padding:28px 32px;display:flex;flex-direction:column;justify-content:center">
+                <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px">Suggéré pour vous</div>
+                <div style="font-family:var(--font-display);font-size:26px;font-weight:500;line-height:1.2;margin-bottom:6px">@coupDeCoeur.Titre</div>
+                <div class="italic text-soft" style="font-size:15px;margin-bottom:12px">@coupDeCoeur.Auteur?.Prenom @coupDeCoeur.Auteur?.Nom</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+                    @foreach (var g in coupDeCoeur.Genres.Take(3))
+                    {
+                        <span class="tag">@g.Nom</span>
+                    }
+                    @if (coupDeCoeur.NoteMoyenne.HasValue)
+                    {
+                        <span class="tag" style="background:#fef3c7;color:#92400e">★ @coupDeCoeur.NoteMoyenne.Value.ToString("0.0") / 5</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(coupDeCoeur.Description))
+                {
+                    <p style="font-size:14px;line-height:1.55;color:var(--ink-2);margin-bottom:18px;max-width:620px">
+                        @(coupDeCoeur.Description.Length > 220 ? coupDeCoeur.Description.Substring(0, 220) + "…" : coupDeCoeur.Description)
+                    </p>
+                }
+                <div>
+                    <button type="button" class="btn btn-primary"
+                        data-livre-id="@coupDeCoeur.Id"
+                        data-livre-titre="@coupDeCoeur.Titre"
+                        onclick="ouvrirModalDemande(this)">
+                        Demander ce livre →
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* ── Recommandations selon vos goûts ──────────────────────────── *@
+    @if (hasHistorique && recommandes.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:6px">
+            <span class="num-label" style="margin-right:10px">№ II</span> Selon vos goûts
+        </h2>
+        @if (genresPreferes != null)
+        {
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:18px">
+                <span class="num-label">Genres préférés :</span>
+                @foreach (var g in genresPreferes)
+                {
+                    <span class="tag" style="background:@g.Couleur;color:#fff;opacity:.85">@g.Nom</span>
+                }
+            </div>
+        }
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px;margin-bottom:36px">
+            @foreach (var livre in recommandes)
+            {
+                var couleur = CouleurCouverture(livre);
+                <div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
+                    <div style="background:@couleur;height:150px;display:flex;align-items:center;justify-content:center;padding:18px;position:relative">
+                        <div style="color:rgba(255,255,255,.9);font-family:var(--font-display);font-size:15px;font-weight:500;text-align:center;line-height:1.3">@livre.Titre</div>
+                    </div>
+                    <div style="padding:16px;flex:1;display:flex;flex-direction:column;gap:8px">
+                        <div style="font-family:var(--font-display);font-size:16px;font-weight:500;line-height:1.3">@livre.Titre</div>
+                        <div class="italic text-soft" style="font-size:13px">@livre.Auteur?.Prenom @livre.Auteur?.Nom</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                            @foreach (var g in livre.Genres.Take(2))
+                            {
+                                <span class="tag" style="font-size:10px">@g.Nom</span>
+                            }
+                        </div>
+                        <div style="margin-top:auto;padding-top:12px">
+                            <button type="button" class="btn btn-primary" style="width:100%;font-size:12px"
+                                data-livre-id="@livre.Id"
+                                data-livre-titre="@livre.Titre"
+                                onclick="ouvrirModalDemande(this)">
+                                Demander
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (!hasHistorique)
+    {
+        <div class="panel" style="padding:32px;text-align:center;margin-bottom:36px">
+            <div class="fleuron-lg" style="font-size:32px;color:var(--accent);margin-bottom:10px">❦</div>
+            <div style="font-family:var(--font-display);font-size:18px;margin-bottom:6px">Aucun goût détecté pour l'instant</div>
+            <div class="italic text-soft" style="font-size:13px">Empruntez quelques livres et nous vous proposerons des recommandations sur mesure.</div>
+        </div>
+    }
+
+    @* ── Surprises de la maison ──────────────────────────────────── *@
+    @if (surprises.Any())
+    {
+        <h2 style="font-family:var(--font-display);font-size:20px;font-weight:500;margin-bottom:14px">
+            <span class="num-label" style="margin-right:10px">№ III</span> Surprises de la maison
+        </h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px;margin-bottom:24px">
+            @foreach (var livre in surprises)
+            {
+                var couleur = CouleurCouverture(livre);
+                <div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column">
+                    <div style="background:@couleur;height:150px;display:flex;align-items:center;justify-content:center;padding:18px;position:relative">
+                        <span style="position:absolute;top:10px;right:10px;background:rgba(255,255,255,.95);color:var(--accent);font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px">Surprise</span>
+                        <div style="color:rgba(255,255,255,.9);font-family:var(--font-display);font-size:15px;font-weight:500;text-align:center;line-height:1.3">@livre.Titre</div>
+                    </div>
+                    <div style="padding:16px;flex:1;display:flex;flex-direction:column;gap:8px">
+                        <div style="font-family:var(--font-display);font-size:16px;font-weight:500;line-height:1.3">@livre.Titre</div>
+                        <div class="italic text-soft" style="font-size:13px">@livre.Auteur?.Prenom @livre.Auteur?.Nom</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                            @foreach (var g in livre.Genres.Take(2))
+                            {
+                                <span class="tag" style="font-size:10px">@g.Nom</span>
+                            }
+                        </div>
+                        <div style="margin-top:auto;padding-top:12px">
+                            <button type="button" class="btn btn-primary" style="width:100%;font-size:12px"
+                                data-livre-id="@livre.Id"
+                                data-livre-titre="@livre.Titre"
+                                onclick="ouvrirModalDemande(this)">
+                                Demander
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (coupDeCoeur == null && !recommandes.Any() && !surprises.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">Plus aucun livre à découvrir</div>
+            <div class="empty-sub">Vous avez exploré tout notre catalogue. Revenez bientôt — la maison s'agrandit régulièrement.</div>
+        </div>
+    }
+</div>
+
+<!-- Modal — demande de livre avec date de retour -->
+<div id="modal-demande" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+        <button class="modal-close-btn" onclick="fermerModalDemande()" aria-label="Fermer">✕</button>
+        <div class="modal-title">Demander ce livre</div>
+        <div class="modal-sub" id="md-sous-titre"></div>
+
+        <form asp-action="DemanderPret" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="livreId" id="md-livreId" />
+
+            <div>
+                <label class="modal-field-label" for="md-date">Date de retour prévue</label>
+                <input type="date" name="dateRetourSouhaitee" id="md-date" class="input" style="width:100%" />
+                <p class="modal-hint">⚠ Au-delà de cette date, une amende de 0,50 € par jour de retard sera appliquée.</p>
+            </div>
+
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Confirmer la demande</button>
+                <button type="button" class="btn btn-ghost" onclick="fermerModalDemande()">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function ouvrirModalDemande(btn) {
+    document.getElementById('md-livreId').value = btn.dataset.livreId;
+    document.getElementById('md-sous-titre').textContent = btn.dataset.livreTitre;
+
+    var today = new Date();
+    var fmt = function(d) { return d.toISOString().split('T')[0]; };
+    var min = new Date(today); min.setDate(today.getDate() + 1);
+    var def = new Date(today); def.setDate(today.getDate() + 14);
+    var max = new Date(today); max.setDate(today.getDate() + 30);
+
+    var inp = document.getElementById('md-date');
+    inp.min   = fmt(min);
+    inp.max   = fmt(max);
+    inp.value = fmt(def);
+
+    document.getElementById('modal-demande').style.display = 'flex';
+}
+function fermerModalDemande() {
+    document.getElementById('modal-demande').style.display = 'none';
+}
+document.getElementById('modal-demande').addEventListener('click', function(e) {
+    if (e.target === this) fermerModalDemande();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') fermerModalDemande();
+});
+</script>

@@ -1,0 +1,408 @@
+@{
+    ViewData["Title"] = "Tableau";
+    var derniersEmprunts = ViewBag.DerniersEmprunts as List<Gestion_Bibliotheque.Models.Emprunt> ?? new();
+    var nbAuteurs       = (int)(ViewBag.NbAuteurs ?? 0);
+    var nbLivres        = (int)(ViewBag.NbLivres ?? 0);
+    var nbMembres       = (int)(ViewBag.NbMembres ?? 0);
+    var nbEmpruntsCours = (int)(ViewBag.NbEmpruntsEnCours ?? 0);
+    var nbEnRetard      = (int)(ViewBag.NbEnRetard ?? 0);
+    var nbDispo         = (int)(ViewBag.NbDisponibles ?? 0);
+    var nbEmpr          = (int)(ViewBag.NbEmpruntes ?? 0);
+    var nbEmpruntsTotal = (int)(ViewBag.NbEmprunts ?? 0);
+    var nbRendus        = (int)(ViewBag.NbEmpruntsRendus ?? 0);
+    var mois            = DateTime.Now.ToString("MMMM yyyy", new System.Globalization.CultureInfo("fr-FR"));
+    var nomBiblio       = ViewBag.NomBibliothecaire as string ?? "Bibliothécaire";
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="eyebrow">Bibliothèque · @mois</div>
+        <h1>Bienvenue, <em style="font-style:italic;color:var(--accent);font-weight:300">@nomBiblio.Split(' ')[0]</em>.</h1>
+        <div class="deck">Vue d'ensemble du fonds, de la circulation et des derniers mouvements.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <a asp-controller="Livre" asp-action="Create" class="btn btn-ghost">Nouveau livre</a>
+        <a asp-controller="Emprunt" asp-action="Create" class="btn btn-primary">Enregistrer un emprunt</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    <!-- ─── Bandeau stats éditorial ─────────────────────────────── -->
+    <div class="dash-stats">
+        <a asp-controller="Livre" asp-action="Liste" class="dash-stat clickable">
+            <div class="num-label">I · Catalogue</div>
+            <div class="dash-num">@nbLivres</div>
+            <div class="dash-sub italic">titres au fonds</div>
+            <div class="dash-meta">@nbDispo disponibles · @nbEmpr en circulation</div>
+        </a>
+        <a asp-controller="Auteur" asp-action="Liste" class="dash-stat clickable">
+            <div class="num-label">II · Plumes</div>
+            <div class="dash-num">@nbAuteurs</div>
+            <div class="dash-sub italic">auteurs représentés</div>
+            <div class="dash-meta">classiques, philosophes, romanciers</div>
+        </a>
+        <a asp-controller="Membre" asp-action="Liste" class="dash-stat clickable">
+            <div class="num-label">III · Lecteurs</div>
+            <div class="dash-num">@nbMembres</div>
+            <div class="dash-sub italic">membres inscrits</div>
+            <div class="dash-meta">le cercle des abonnés</div>
+        </a>
+        <a asp-controller="Emprunt" asp-action="Index" asp-route-statut="en_cours" class="dash-stat clickable">
+            <div class="num-label">IV · Circulation</div>
+            <div class="dash-num" style="@(nbEnRetard > 0 ? "color:var(--accent)" : "")">@nbEmpruntsCours</div>
+            <div class="dash-sub italic">emprunts en cours</div>
+            <div class="dash-meta">
+                @if (nbEnRetard > 0)
+                {
+                    <span style="color:var(--danger)">@nbEnRetard en retard</span>
+                }
+                else
+                {
+                    <text>tous dans les délais</text>
+                }
+            </div>
+        </a>
+    </div>
+
+    <!-- ─── Grille principale ───────────────────────────────────── -->
+    <div class="dash-grid">
+
+        <!-- Mouvements récents -->
+        <section class="dash-section span-7">
+            <div class="dash-section-head">
+                <div>
+                    <div class="eyebrow">Chapitre I</div>
+                    <h2 class="h-2" style="margin-top:6px">Mouvements récents</h2>
+                </div>
+                <a asp-controller="Emprunt" asp-action="Index" class="btn btn-sm btn-ghost">Tout voir →</a>
+            </div>
+            <hr class="hairline" />
+
+            @if (!derniersEmprunts.Any())
+            {
+                <div class="empty">
+                    <div class="fleuron-lg">❦</div>
+                    <div class="empty-title">Aucun mouvement</div>
+                    <div class="empty-sub">Le registre est vierge.</div>
+                </div>
+            }
+            else
+            {
+                <div class="activity">
+                    @foreach (var e in derniersEmprunts)
+                    {
+                        var jours  = (DateTime.Today - e.DateEmprunt).Days;
+                        var retard = !e.EstRendu && jours > 14;
+                        var date   = e.DateEmprunt;
+                        var mois3  = date.ToString("MMM", new System.Globalization.CultureInfo("fr-FR")).Replace(".", "").ToUpper();
+                        <a asp-controller="Livre" asp-action="Details" asp-route-id="@e.LivreId" class="activity-row">
+                            <div class="activity-date">
+                                <div class="activity-day">@date.Day</div>
+                                <div class="activity-month">@mois3</div>
+                            </div>
+                            <div class="activity-body">
+                                <div class="flex align-c gap-2" style="margin-bottom:4px">
+                                    <span class="num-label">
+                                        @(e.EstRendu ? "Retour" : (retard ? "En retard" : "Emprunt"))
+                                    </span>
+                                    @if (retard)
+                                    {
+                                        <span class="tag danger" style="padding:1px 6px">+@(jours-14)j</span>
+                                    }
+                                </div>
+                                <div class="activity-title">@e.Livre?.Titre</div>
+                                <div class="activity-sub">
+                                    par <strong>@e.Membre?.Prenom @e.Membre?.Nom</strong>
+                                </div>
+                            </div>
+                            <div class="activity-meta">
+                                @if (e.EstRendu)
+                                {
+                                    <span class="tag success">rendu</span>
+                                }
+                                else if (retard)
+                                {
+                                    <span class="tag danger">retard</span>
+                                }
+                                else
+                                {
+                                    <span class="tag warn">@jours j</span>
+                                }
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Sidebar metrics -->
+        <aside class="dash-section span-5">
+
+            <!-- Disponibilité -->
+            <div class="dash-block">
+                <div class="eyebrow">Chapitre II</div>
+                <h2 class="h-2" style="margin-top:6px;margin-bottom:18px">Disponibilité</h2>
+                <hr class="hairline" />
+
+                <div class="dispo-grid">
+                    <div class="dispo-block">
+                        <div class="dispo-num">@nbDispo</div>
+                        <div class="num-label">Disponibles</div>
+                        <div class="dispo-bar">
+                            <div class="dispo-bar-fill" style="width:@(nbLivres > 0 ? (nbDispo * 100 / nbLivres) : 0)%;background:var(--moss)"></div>
+                        </div>
+                    </div>
+                    <div class="dispo-block">
+                        <div class="dispo-num" style="color:var(--gold)">@nbEmpr</div>
+                        <div class="num-label">En circulation</div>
+                        <div class="dispo-bar">
+                            <div class="dispo-bar-fill" style="width:@(nbLivres > 0 ? (nbEmpr * 100 / nbLivres) : 0)%;background:var(--gold)"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registre -->
+            <div class="dash-block" style="margin-top:36px">
+                <div class="eyebrow">Chapitre III</div>
+                <h2 class="h-2" style="margin-top:6px;margin-bottom:18px">Registre</h2>
+                <hr class="hairline" />
+
+                <div class="registre">
+                    <div class="registre-row">
+                        <span class="num-label">Emprunts au total</span>
+                        <span class="registre-val">@nbEmpruntsTotal</span>
+                    </div>
+                    <div class="registre-row">
+                        <span class="num-label">Retours effectués</span>
+                        <span class="registre-val">@nbRendus</span>
+                    </div>
+                    <div class="registre-row">
+                        <span class="num-label">En cours</span>
+                        <span class="registre-val" style="@(nbEnRetard > 0 ? "color:var(--accent)" : "")">@nbEmpruntsCours</span>
+                    </div>
+                    @if (nbEnRetard > 0)
+                    {
+                        <div class="registre-row">
+                            <span class="num-label" style="color:var(--danger)">Dont en retard</span>
+                            <span class="registre-val" style="color:var(--danger)">@nbEnRetard</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+</div>
+
+<style>
+    .dash-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0;
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 56px;
+    }
+    .dash-stat {
+        padding: 32px 36px;
+        border-right: 1px solid var(--rule);
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+    .dash-stat:last-child { border-right: 0; }
+    .dash-stat.clickable { cursor: pointer; transition: background .15s; }
+    .dash-stat.clickable:hover { background: var(--paper); }
+    .dash-num {
+        font-family: var(--font-display);
+        font-size: 72px; font-weight: 300;
+        letter-spacing: -0.025em; line-height: 1;
+        color: var(--ink);
+        margin: 14px 0 8px;
+    }
+    .dash-sub {
+        font-family: var(--font-body);
+        font-style: italic;
+        font-size: 15px;
+        color: var(--ink-2);
+    }
+    .dash-meta {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule-soft);
+    }
+
+    .dash-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 56px 36px;
+    }
+    .dash-section.span-7 { grid-column: span 7; }
+    .dash-section.span-5 { grid-column: span 5; }
+    .dash-section.span-12 { grid-column: 1 / -1; }
+    .dash-section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        gap: 16px;
+    }
+
+    .activity { display: flex; flex-direction: column; }
+    .activity-row {
+        display: grid;
+        grid-template-columns: 64px 1fr 80px;
+        gap: 24px;
+        align-items: center;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--rule-soft);
+        cursor: pointer;
+        transition: padding .15s;
+        text-decoration: none;
+        color: inherit;
+    }
+    .activity-row:hover { padding-left: 8px; color: inherit; }
+    .activity-row:last-child { border-bottom: 0; }
+    .activity-date {
+        text-align: center;
+        padding: 4px 0;
+        border-right: 1px solid var(--rule);
+    }
+    .activity-day {
+        font-family: var(--font-display);
+        font-size: 32px; font-weight: 400; line-height: 1;
+        color: var(--ink);
+    }
+    .activity-month {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin-top: 4px;
+    }
+    .activity-body { min-width: 0; }
+    .activity-title {
+        font-family: var(--font-display);
+        font-size: 19px; font-weight: 500; line-height: 1.2;
+        color: var(--ink);
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .activity-sub {
+        font-family: var(--font-body);
+        font-size: 14px; color: var(--ink-2);
+        font-style: italic;
+        margin-top: 4px;
+    }
+    .activity-meta { text-align: right; }
+
+    .dispo-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+        margin-top: 22px;
+    }
+    .dispo-num {
+        font-family: var(--font-display);
+        font-size: 48px;
+        font-weight: 300;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: var(--moss);
+        margin-bottom: 8px;
+    }
+    .dispo-bar {
+        height: 4px;
+        background: var(--rule-soft);
+        margin-top: 14px;
+        overflow: hidden;
+    }
+    .dispo-bar-fill {
+        height: 100%;
+        transition: width .5s;
+    }
+
+    .registre { margin-top: 22px; }
+    .registre-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--rule-soft);
+    }
+    .registre-row:last-child { border-bottom: 0; }
+    .registre-val {
+        font-family: var(--font-display);
+        font-size: 28px;
+        font-weight: 300;
+        color: var(--ink);
+        letter-spacing: -0.015em;
+    }
+
+    .dash-feature {
+        display: grid;
+        grid-template-columns: 1fr 220px;
+        gap: 64px;
+        align-items: center;
+        padding: 56px 48px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        margin-top: 24px;
+    }
+    .dash-feature-ornament {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ornament-frame {
+        width: 180px;
+        height: 240px;
+        border: 1px solid var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .ornament-frame::before,
+    .ornament-frame::after {
+        content: "";
+        position: absolute;
+        left: 16px; right: 16px;
+        border-top: 1px solid var(--accent);
+        opacity: 0.5;
+    }
+    .ornament-frame::before { top: 16px; }
+    .ornament-frame::after { bottom: 16px; }
+    .ornament-fleuron {
+        font-family: var(--font-display);
+        font-size: 64px;
+        color: var(--accent);
+        font-style: italic;
+    }
+
+    @@media (max-width: 1100px) {
+        .dash-section.span-7,
+        .dash-section.span-5 { grid-column: 1 / -1; }
+        .dash-stats { grid-template-columns: 1fr 1fr; }
+        .dash-stat:nth-child(2) { border-right: 0; }
+        .dash-stat:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+        .dash-feature { grid-template-columns: 1fr; gap: 36px; padding: 36px 28px; }
+        .dash-feature-ornament { justify-content: flex-start; }
+    }
+    @@media (max-width: 600px) {
+        .dash-stats { grid-template-columns: 1fr; }
+        .dash-stat { border-right: 0 !important; border-bottom: 1px solid var(--rule); }
+        .dash-stat:last-child { border-bottom: 0; }
+        .dispo-grid { grid-template-columns: 1fr; gap: 18px; }
+        .activity-row { grid-template-columns: 50px 1fr; }
+        .activity-meta { display: none; }
+    }
+</style>

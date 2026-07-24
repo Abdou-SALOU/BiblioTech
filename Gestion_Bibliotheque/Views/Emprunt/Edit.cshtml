@@ -1,0 +1,74 @@
+@model Gestion_Bibliotheque.Models.Emprunt
+@{
+    ViewData["Title"] = "Modifier l'emprunt";
+}
+
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-pencil-square me-2 text-primary"></i>Modifier l'emprunt</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Emprunts</a></li>
+                <li class="breadcrumb-item active">Modifier</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-pencil text-primary"></i> Modifier l'emprunt #@Model.Id</h5>
+            </div>
+            <div class="p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="MembreId" class="form-label"></label>
+                        <select asp-for="MembreId" asp-items="ViewBag.MembreId" class="form-select">
+                            <option value="">— Sélectionner un membre —</option>
+                        </select>
+                        <span asp-validation-for="MembreId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="LivreId" class="form-label"></label>
+                        <select asp-for="LivreId" asp-items="ViewBag.LivreId" class="form-select">
+                            <option value="">— Sélectionner un livre —</option>
+                        </select>
+                        <span asp-validation-for="LivreId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DateEmprunt" class="form-label"></label>
+                        <input asp-for="DateEmprunt" type="date" class="form-control" />
+                        <span asp-validation-for="DateEmprunt" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="DateRetour" class="form-label">
+                            Date de retour <small class="text-muted">(laisser vide si non rendu)</small>
+                        </label>
+                        <input asp-for="DateRetour" type="date" class="form-control" />
+                        <span asp-validation-for="DateRetour" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i> Sauvegarder
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

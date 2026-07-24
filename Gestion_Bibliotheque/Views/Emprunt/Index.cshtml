@@ -1,0 +1,224 @@
+@using Gestion_Bibliotheque.Helpers
+@model PaginatedList<Gestion_Bibliotheque.Models.Emprunt>
+@{
+    ViewData["Title"] = "Circulation";
+    var statut    = ViewBag.Statut    as string ?? "tous";
+    var recherche = ViewBag.Recherche as string ?? "";
+    var enCours   = (int)(ViewBag.TotalEnCours   ?? 0);
+    var rendus    = (int)(ViewBag.TotalRendus    ?? 0);
+    var enRetard  = (int)(ViewBag.TotalEnRetard  ?? 0);
+    var enAttente = (int)(ViewBag.TotalEnAttente ?? 0);
+}
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">BiblioTech</a>
+            <span class="breadcrumb-sep">/</span>
+            <span>Circulation</span>
+        </div>
+        <div class="eyebrow" style="margin-bottom:10px">Section E · Registre</div>
+        <h1>Circulation</h1>
+        <div class="deck">@Model.TotalCount mouvement(s) au registre — sortie, retour, retard.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+        <a asp-action="ExportCsv" asp-route-statut="@statut" asp-route-recherche="@recherche" class="btn btn-ghost">Exporter</a>
+        <a asp-action="Create" class="btn btn-primary">Nouvel emprunt</a>
+    </div>
+</div>
+
+<div class="page-body">
+
+    @if (enAttente > 0 && statut != "en_attente")
+    {
+        <div class="panel" style="border-left:3px solid var(--gold);padding:16px 22px;margin-bottom:20px">
+            <div class="flex align-c gap-3 wrap">
+                <span class="num-label" style="color:var(--gold)">En attente</span>
+                <span class="italic" style="color:var(--ink)">
+                    <strong style="font-style:normal">@enAttente demande(s) de prêt</strong> en attente de validation.
+                </span>
+                <a asp-action="Index" asp-route-statut="en_attente" class="btn btn-sm" style="border-color:var(--gold);color:var(--gold);margin-left:auto">Traiter →</a>
+            </div>
+        </div>
+    }
+    @if (enRetard > 0 && statut != "rendu")
+    {
+        <div class="panel" style="border-left:3px solid var(--danger);padding:16px 22px;margin-bottom:28px">
+            <div class="flex align-c gap-3 wrap">
+                <span class="num-label" style="color:var(--danger)">Erratum</span>
+                <span class="italic" style="color:var(--ink)">
+                    <strong style="font-style:normal">@enRetard emprunt(s) en retard</strong> — plus de 14 jours sans retour.
+                </span>
+                <a asp-action="Index" asp-route-statut="retard" class="btn btn-sm" style="border-color:var(--danger);color:var(--danger);margin-left:auto">Voir →</a>
+            </div>
+        </div>
+    }
+
+    <!-- Toolbar -->
+    <div class="catalog-toolbar">
+        <div class="flex align-c gap-3 wrap">
+            <span class="num-label">Statut :</span>
+            <a asp-action="Index" asp-route-recherche="@recherche"
+               class="filter-pill @(statut == "tous" ? "active" : "")">
+                Tous <em>@(enCours + rendus)</em>
+            </a>
+            <a asp-action="Index" asp-route-statut="en_cours" asp-route-recherche="@recherche"
+               class="filter-pill @(statut == "en_cours" ? "active" : "")">
+                En cours <em>@enCours</em>
+            </a>
+            <a asp-action="Index" asp-route-statut="rendu" asp-route-recherche="@recherche"
+               class="filter-pill @(statut == "rendu" ? "active" : "")">
+                Rendus <em>@rendus</em>
+            </a>
+            @if (enRetard > 0 || statut == "retard")
+            {
+                <a asp-action="Index" asp-route-statut="retard" asp-route-recherche="@recherche"
+                   class="filter-pill @(statut == "retard" ? "active" : "")" style="border-color:var(--danger);color:@(statut=="retard"?"var(--ivory)":"var(--danger)");@(statut=="retard"?"background:var(--danger)":"")">
+                    En retard <em>@enRetard</em>
+                </a>
+            }
+            <a asp-action="Index" asp-route-statut="en_attente" asp-route-recherche="@recherche"
+               class="filter-pill @(statut == "en_attente" ? "active" : "")" style="border-color:var(--gold);color:@(statut=="en_attente"?"var(--ink)":"var(--gold)");@(statut=="en_attente"?"background:var(--gold)":"")">
+                Demandes <em>@enAttente</em>
+            </a>
+        </div>
+        <form asp-action="Index" method="get" class="flex gap-2 align-c">
+            <input type="hidden" name="statut" value="@statut" />
+            <div class="search-wrap">
+                <input type="text" name="recherche" value="@recherche" class="search-input" placeholder="Lecteur, titre…" />
+            </div>
+            @if (!string.IsNullOrEmpty(recherche))
+            {
+                <a asp-action="Index" asp-route-statut="@statut" class="filter-pill">✕</a>
+            }
+        </form>
+    </div>
+
+    <hr class="hairline" style="margin:32px 0" />
+
+    @if (!Model.Any())
+    {
+        <div class="empty">
+            <div class="fleuron-lg">❦</div>
+            <div class="empty-title">
+                @if (!string.IsNullOrEmpty(recherche)) { <text>Aucun résultat pour « @recherche »</text> }
+                else if (statut == "en_cours") { <text>Aucun emprunt en cours</text> }
+                else if (statut == "rendu")    { <text>Aucun retour enregistré</text> }
+                else if (statut == "retard")     { <text>Aucun retard — bravo&nbsp;!</text> }
+                else if (statut == "en_attente") { <text>Aucune demande en attente</text> }
+                else                             { <text>Le registre est vierge</text> }
+            </div>
+            @if (statut == "tous" && string.IsNullOrEmpty(recherche))
+            {
+                <div class="empty-sub"><a asp-action="Create" class="btn btn-primary" style="margin-top:18px">Enregistrer un premier mouvement</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="panel">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:60px">N°</th>
+                        <th>Lecteur</th>
+                        <th>Livre</th>
+                        <th>Sortie</th>
+                        <th>Durée / Retour</th>
+                        <th>Statut</th>
+                        <th class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var emprunt in Model)
+                    {
+                        var joursEcoules = (DateTime.Today - emprunt.DateEmprunt).Days;
+                        var enRetardItem = !emprunt.EstRendu && joursEcoules > 14;
+                        <tr class="@(enRetardItem ? "table-danger" : "")">
+                            <td class="col-num">@emprunt.Id</td>
+                            <td>
+                                @if (emprunt.Membre != null)
+                                {
+                                    <div class="flex align-c gap-2">
+                                        <div class="avatar">@emprunt.Membre.Prenom.Substring(0,1)@emprunt.Membre.Nom.Substring(0,1)</div>
+                                        <a asp-action="EmpruntsParMembre" asp-route-id="@emprunt.MembreId"
+                                           style="font-family:var(--font-display);font-size:17px;color:var(--ink)">
+                                            @emprunt.Membre.Prenom @emprunt.Membre.Nom
+                                        </a>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                @if (emprunt.Livre != null)
+                                {
+                                    <a asp-controller="Livre" asp-action="Details" asp-route-id="@emprunt.LivreId"
+                                       style="font-family:var(--font-display);font-size:17px;font-weight:500;color:var(--ink);display:block">
+                                        @emprunt.Livre.Titre
+                                    </a>
+                                    <div class="italic text-soft" style="font-size:13px">@emprunt.Livre.Auteur?.Prenom @emprunt.Livre.Auteur?.Nom</div>
+                                }
+                            </td>
+                            <td class="mono" style="font-size:13px;color:var(--ink-2)">@emprunt.DateEmprunt.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (emprunt.EstRendu)
+                                {
+                                    <span class="mono" style="font-size:13px;color:var(--ink-2)">@emprunt.DateRetour!.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="mono" style="font-size:13px;color:@(enRetardItem ? "var(--danger)" : "var(--ink-3)")">
+                                        @joursEcoules j @(enRetardItem ? "⚠" : "")
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (emprunt.EstEnAttente)   { <span class="tag" style="background:#fef3c7;color:#92400e;border-color:#fde68a">en attente</span> }
+                                else if (emprunt.EstRendu)   { <span class="tag success">rendu</span> }
+                                else if (enRetardItem)       { <span class="tag danger">en retard</span> }
+                                else                         { <span class="tag warn">en cours</span> }
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-btns" style="justify-content:flex-end">
+                                    @if (emprunt.EstEnAttente)
+                                    {
+                                        <form asp-action="Approuver" asp-route-id="@emprunt.Id" method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm" style="border-color:#16a34a;color:#16a34a" title="Approuver">✓</button>
+                                        </form>
+                                        <form asp-action="Refuser" asp-route-id="@emprunt.Id" method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm" style="border-color:var(--danger);color:var(--danger)" title="Refuser">✕</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        @if (!emprunt.EstRendu)
+                                        {
+                                            <form asp-action="Retourner" asp-route-id="@emprunt.Id" method="post" style="display:inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm" title="Marquer comme rendu">↩</button>
+                                            </form>
+                                        }
+                                        <a asp-action="Edit"   asp-route-id="@emprunt.Id" class="btn btn-sm" title="Modifier">✎</a>
+                                        <a asp-action="Delete" asp-route-id="@emprunt.Id" class="btn btn-sm" title="Supprimer">✕</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <partial name="_Pagination" model="Model" />
+        </div>
+    }
+</div>
+
+<style>
+    .catalog-toolbar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 20px; border-bottom: 1px solid var(--rule);
+        gap: 24px; flex-wrap: wrap;
+    }
+    .col-actions { width: 160px; text-align: right; }
+    .col-num { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); width: 60px; }
+</style>
